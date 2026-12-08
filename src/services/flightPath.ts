@@ -1,4 +1,5 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
+import { GROUND_DELAY } from '@/hooks/aircraftInterpolator';
 import pathLayer from '@/lib/map/layer/pathLayer';
 import axiosApi from '@/utils/axiosApi';
 import { flightLevelToMeters } from '@/utils/geo';
@@ -27,15 +28,30 @@ export async function loadPath() {
   try {
     const { data } = await axiosApi.get<PathPoint[]>('/tracks', { params: { icao: icaoAddress } });
 
-    // Another aircraft may have been clicked, and live points may have come in, while this was loading
-    if (icaoAddress === selected) setPoints([...data, ...points.filter((point) => point[3] > lastTime(data))]);
+    // Another aircraft may have been clicked while this was loading
+    if (icaoAddress !== selected) return;
+
+    // Leave out points that the aircraft, drawn late on the ground, has not reached yet
+    const isLate = useClickedPlane.getState().plane?.asterixType === 'Cat062';
+    const history = isLate ? data.filter((point) => point[3] < Date.now() - GROUND_DELAY) : data;
+
+    // Live points may have come in too
+    setPoints([...history, ...points.filter((point) => point[3] > lastTime(history))]);
   } catch (err) {
     console.warn('Failed to load flight path', err);
   }
 }
 
 /** Extends the path. The backend decides which reports become path points. */
-export function updatePath({ icaoAddress, longitude, latitude, flightLevel, pathTimeMs }: Cat021) {
+export function updatePath(report: Cat021, delay: number) {
+  if (report.icaoAddress !== selected || !report.pathTimeMs) return;
+
+  // On the ground the aircraft is drawn late, and its path must not run ahead of it
+  if (delay) setTimeout(addPoint, delay, report);
+  else addPoint(report);
+}
+
+function addPoint({ icaoAddress, longitude, latitude, flightLevel, pathTimeMs }: Cat021) {
   if (icaoAddress === selected && pathTimeMs && pathTimeMs > lastTime(points)) {
     const gap = pathTimeMs - lastTime(points);
 

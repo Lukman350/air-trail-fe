@@ -40,7 +40,7 @@ bun run build    # tsc -b && vite build
 
 1. `useCat021.connect()` opens `/ws/cat021-track` and reconnects every 5 s.
 2. Each message is an array with all live aircraft (a single object also works). `updateAircrafts` applies it in one store update, by `icaoAddress` as `{ current, cache }`, where `cache` is the previous position, and ignores older timestamps. `{ delete: true }` removes an aircraft.
-3. `Cat021Interpolator` predicts every aircraft's position 30 times a second (every update redraws the whole map) from its last reported speed and heading, and writes to `aircraftLayer`. When a new report differs from the drawn position, the difference fades out over 8 s instead of jumping. It relies on `positionAgeMs` from the backend. It is the only animator. An aircraft is removed after 30 s without updates, or once its position is 2 minutes old; below 3,000 ft already at 20 s, because then it landed (same limits as `maxAge` in the backend). `onGround` tracks, from Soekarno-Hatta's ground radar, also stay 2 minutes, and are predicted for at most 12 s.
+3. `Cat021Interpolator` predicts every aircraft's position 30 times a second (every update redraws the whole map) from its last reported speed and heading, and writes to `aircraftLayer`. When a new report differs from the drawn position, the difference fades out over 8 s instead of jumping. It relies on `positionAgeMs` from the backend. It is the only animator. An aircraft is removed after 30 s without updates, or once its position is 2 minutes old; below 3,000 ft already at 20 s, because then it landed (same limits as `maxAge` in the backend). `onGround` tracks, from Soekarno-Hatta's ground radar, also stay 2 minutes.
 4. `aircraftLayer` draws the icon from `VITE_API_URL/aircraft/{icon}.svg`. `getIcons` maps the type code: first its own cases, then `similarIcons.ts`, then A320. An unknown type also shows as A320; fix that in the backend's `aircrafts_data`.
 5. `selectPlane` selects an aircraft, from a map click, `Search` or a link: it sets `useClickedPlane`, pans the map and opens `PlaneSheet`, which loads photos and AFTN data.
 6. `services/flightPath.ts` draws the path of the clicked aircraft only: history from `GET /tracks?icao=`, then live reports that carry `pathTimeMs`. `pathLayer.moveTail` draws the last piece, from the newest path point to the moving aircraft. Colours follow the altitude like Flightradar24 (`altitudeColor` in `geo.ts`).
@@ -48,6 +48,8 @@ bun run build    # tsc -b && vite build
 ## Ground traffic
 
 `vehicle` tracks are airport vehicles. They go through the same flow as aircraft, but `aircraftLayer.ts` draws them in `vehicleLayer`, in cyan with `vehicle.svg`. `onGround` tracks only show when the camera is within 60 km, unless selected.
+
+On the ground, prediction looks wrong: things stop and turn, positions jump by 11 to 24 m, and the radar's heading is useless at low speed. So the interpolator draws slow ground radar tracks 8 s late (`GROUND_DELAY`), along positions it already knows, and takes the heading from that movement. The delay grows while landing, and disappears during the takeoff run. `getDelay` keeps the flight path from running ahead of the aircraft. The delay needs the backend's one-second ground batches. An aircraft that is pushed back therefore shows its nose in the direction it moves.
 
 ## Search, filter, follow and links
 

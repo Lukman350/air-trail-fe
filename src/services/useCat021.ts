@@ -220,7 +220,7 @@ const onMessageReceived = (message: Cat021Message | Cat021Message[]) => {
   }
 
   updateAircrafts(reports);
-  reports.forEach(updatePath);
+  reports.forEach((report) => updatePath(report, useCat021.getState().interpolator?.getDelay(report.icaoAddress) ?? 0));
 };
 
 export default useCat021;

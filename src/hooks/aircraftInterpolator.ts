@@ -1,5 +1,5 @@
 import type { Cat021 } from '@/services/useCat021';
-import { destinationPoint } from '@/utils/geo';
+import { bearing, destinationPoint, distance } from '@/utils/geo';
 
 const KNOTS_TO_MPS = 0.514444;
 
@@ -13,8 +13,22 @@ interface Position {
   heading: number;
 }
 
+interface TrailPoint {
+  time: number;
+  latitude: number;
+  longitude: number;
+}
+
 interface AircraftState {
   report: Cat021;
+  /** Recent positions, oldest first. The last one is the report. */
+  trail: TrailPoint[];
+  /** How far behind the aircraft was drawn when the report came in. */
+  delay: number;
+  /** Whether the delay grows: while landing and taxiing, not during takeoff. */
+  isDelayed: boolean;
+  /** Drawn heading on the ground. The ground radar's own heading is wrong at low speed. */
+  groundHeading?: number;
   receivedAt: number;
   /** Distance between the drawn and the predicted position when the report came in. Fades to zero. */
   offset: Position;
@@ -36,10 +50,47 @@ interface InterpolatorConfig {
  */
 const getMaxPositionAge = ({ flightLevel, onGround }: Cat021) => (!onGround && (flightLevel ?? 0) < 30 ? 20000 : 120000);
 
-// On the ground things stop and turn at any moment. The ground radar reports every 6 s.
-const MAX_GROUND_PREDICTION = 12000;
+/**
+ * On the ground things stop and turn at any moment, so a prediction is often wrong. They are drawn
+ * this long ago instead, between positions that are already known. A position is up to 7 s old
+ * before the next one arrives.
+ */
+export const GROUND_DELAY = 8000;
+// Knots. Faster than this it is on a runway, where prediction works and a delay would be far behind.
+const MAX_DELAYED_SPEED = 30;
+// The delay grows by half a second a second during landing, so the aircraft brakes instead of jumping
+// back. During takeoff it shrinks.
+const DELAY_RATE = 0.5;
+// Ground positions are averaged over this time before and after, which rounds corners and braking
+const SMOOTHING = 2000;
+// Metres in twice that time. Below it, the heading stays as it is.
+const MIN_MOVE = 3;
+// Ground positions jump around by 11 to 24 m, also when parked. The drawn position follows as if
+// pulled by a rope of this many metres, so small jumps do not move it.
+const ROPE_LENGTH = 15;
+// Degrees a millisecond
+const MAX_TURN_RATE = 25 / 1000;
 
 const NO_OFFSET: Position = { latitude: 0, longitude: 0, flightLevel: 0, heading: 0 };
+
+/** Shortest way round from one heading to another, between -180 and 180. */
+const turnTo = (from: number, to: number) => ((((to - from + 180) % 360) + 360) % 360) - 180;
+
+function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat021, time: number) {
+  const last = trail.at(-1);
+
+  // The backend repeats a position until there is a newer one; its time then differs by some network delay
+  if (last && time - last.time < 500) return trail;
+
+  if (last && onGround) {
+    const pull = Math.max(0, 1 - ROPE_LENGTH / distance(last.latitude, last.longitude, latitude, longitude));
+
+    latitude = last.latitude + (latitude - last.latitude) * pull;
+    longitude = last.longitude + (longitude - last.longitude) * pull;
+  }
+
+  return [...trail.filter((point) => time - point.time < 40000), { time, latitude, longitude }];
+}
 
 /**
  * Moves aircraft continuously: each frame predicts the position from the last report's speed and
@@ -66,7 +117,19 @@ export class Cat021Interpolator {
   updateAircraft(icaoAddress: string, report: Cat021): void {
     const now = Date.now();
     const previous = this.aircraftStates.get(icaoAddress);
-    const next: AircraftState = { report, receivedAt: now, offset: NO_OFFSET };
+    const next: AircraftState = {
+      report,
+      receivedAt: now,
+      offset: NO_OFFSET,
+      trail: extendTrail(previous?.trail ?? [], report, report.positionTimeMs ?? now),
+      // Fast on the ground radar: braking is a landing, anything else a takeoff
+      isDelayed:
+        report.asterixType === 'Cat062' &&
+        (report.flightLevel ?? 0) < 5 &&
+        (!!report.vehicle || report.speed < MAX_DELAYED_SPEED || (!!previous && (report.speed < previous.report.speed || (report.speed === previous.report.speed && previous.isDelayed)))),
+      delay: previous ? this.delayAt(previous, now) : report.onGround ? GROUND_DELAY : 0,
+      groundHeading: report.onGround ? (previous?.groundHeading ?? (previous ? this.positionAt(previous, now).heading : (report.heading ?? 0))) : undefined,
+    };
 
     if (previous) {
       const drawn = this.positionAt(previous, now);
@@ -79,8 +142,7 @@ export class Cat021Interpolator {
           latitude,
           longitude,
           flightLevel: drawn.flightLevel - predicted.flightLevel,
-          // shortest way round, between -180 and 180
-          heading: ((drawn.heading - predicted.heading + 540) % 360) - 180,
+          heading: turnTo(predicted.heading, previous.groundHeading ?? drawn.heading),
         };
       }
     }
@@ -112,6 +174,13 @@ export class Cat021Interpolator {
     this.aircraftStates.delete(icaoAddress);
   }
 
+  /** How many ms ago the drawn position was. */
+  getDelay(icaoAddress: string): number {
+    const state = this.aircraftStates.get(icaoAddress);
+
+    return state ? this.delayAt(state, Date.now()) : 0;
+  }
+
   clear(): void {
     this.aircraftStates.clear();
   }
@@ -124,6 +193,7 @@ export class Cat021Interpolator {
     // A few ms of tolerance, so a 60 Hz screen does not drop to 20
     if (frameTime - this.lastFrame < FRAME_INTERVAL - 4) return;
 
+    const frameDuration = Math.min(frameTime - this.lastFrame, 1000);
     this.lastFrame = frameTime;
     const now = Date.now();
 
@@ -137,16 +207,66 @@ export class Cat021Interpolator {
       }
 
       const position = this.positionAt(state, now);
+
+      if (state.groundHeading !== undefined) {
+        const turn = turnTo(state.groundHeading, this.directionAt(state, now) ?? state.groundHeading);
+        const maxTurn = MAX_TURN_RATE * frameDuration;
+
+        state.groundHeading = (state.groundHeading + Math.max(-maxTurn, Math.min(maxTurn, turn)) + 360) % 360;
+        position.heading = state.groundHeading;
+      }
+
       this.updateCallback?.(icaoAddress, { ...position, coordinates: [position.longitude, position.latitude] });
     });
   };
 
-  private positionAt({ report, receivedAt, offset }: AircraftState, now: number): Position {
-    let { latitude, longitude } = report;
+  private delayAt({ isDelayed, receivedAt, delay }: AircraftState, now: number) {
+    const elapsed = now - receivedAt;
 
-    if (report.speed && report.heading != null) {
-      const elapsed = Math.min(now - (report.positionTimeMs ?? receivedAt), report.onGround ? MAX_GROUND_PREDICTION : Infinity);
-      [latitude, longitude] = destinationPoint(latitude, longitude, report.heading, (report.speed * KNOTS_TO_MPS * elapsed) / 1000);
+    return isDelayed ? Math.min(delay + elapsed * DELAY_RATE, GROUND_DELAY) : Math.max(delay - elapsed * DELAY_RATE, 0);
+  }
+
+  /** Where the aircraft was at a time, or will be when that is after its last report. */
+  private locate({ report, trail }: AircraftState, time: number, maxPrediction: number): [number, number] {
+    const next = trail.findIndex((point) => point.time > time);
+
+    if (next === 0) return [trail[0].latitude, trail[0].longitude];
+
+    if (next > 0) {
+      const [from, to] = [trail[next - 1], trail[next]];
+      const t = (time - from.time) / (to.time - from.time);
+
+      return [from.latitude + (to.latitude - from.latitude) * t, from.longitude + (to.longitude - from.longitude) * t];
+    }
+
+    const last = trail[trail.length - 1];
+
+    if (!report.speed || report.heading == null) return [last.latitude, last.longitude];
+
+    return destinationPoint(last.latitude, last.longitude, report.heading, (report.speed * KNOTS_TO_MPS * Math.min(time - last.time, maxPrediction)) / 1000);
+  }
+
+  /** Direction of movement on the ground, or undefined when standing still. */
+  private directionAt(state: AircraftState, now: number) {
+    const delay = this.delayAt(state, now);
+    const from = this.locate(state, now - delay - SMOOTHING, GROUND_DELAY - delay);
+    const to = this.locate(state, now - delay + SMOOTHING, GROUND_DELAY - delay);
+    if (distance(...from, ...to) < MIN_MOVE) return undefined;
+
+    return bearing(...from, ...to);
+  }
+
+  private positionAt(state: AircraftState, now: number): Position {
+    const { report, receivedAt, offset } = state;
+    const delay = this.delayAt(state, now);
+    const maxPrediction = report.onGround ? GROUND_DELAY - delay : Infinity;
+    let [latitude, longitude] = this.locate(state, now - delay, maxPrediction);
+
+    if (report.onGround) {
+      const points = [-1, -0.5, 0.5, 1].map((part) => this.locate(state, now - delay + part * SMOOTHING, maxPrediction));
+
+      latitude = points.reduce((sum, point) => sum + point[0], latitude) / 5;
+      longitude = points.reduce((sum, point) => sum + point[1], longitude) / 5;
     }
 
     // Smoothstep from 1 to 0, so a correction starts and ends without a change in speed

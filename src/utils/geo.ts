@@ -20,6 +20,12 @@ export function destinationPoint(lat: number, lon: number, bearingDeg: number, d
   return [toDeg(φ2), toDeg(λ2)];
 }
 
+/** Metres between two points. Only for short distances. */
+export const distance = (lat1: number, lon1: number, lat2: number, lon2: number) => Math.hypot(lat2 - lat1, (lon2 - lon1) * Math.cos(toRad(lat1))) * 111_195;
+
+/** Direction in degrees from north. Only for short distances. */
+export const bearing = (lat1: number, lon1: number, lat2: number, lon2: number) => (toDeg(Math.atan2((lon2 - lon1) * Math.cos(toRad(lat1)), lat2 - lat1)) + 360) % 360;
+
 // Metres and the colour there: yellow, green, light blue, blue, purple, red
 const ALTITUDE_COLORS: [number, number[]][] = [
   [0, [255, 255, 0]],
