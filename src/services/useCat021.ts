@@ -3,15 +3,24 @@ import useBBox from '@/hooks/useBBox';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import { WebSocketClient } from '@/utils/websocket_client';
 import { create } from 'zustand';
+import aircraftLayer from '@/lib/map/layer/aircraftLayer';
+import { Cat021Interpolator } from '@/hooks/aircraftInterpolator';
+import { loadPath, updatePath } from './flightPath';
+
+type Cat021Message = Cat021 | { icaoAddress: string; delete: true };
 
 interface Cat021State {
   aircrafts: Record<string, { cache?: Cat021; current: Cat021 }>;
-  ws: WebSocketClient<BBox, Cat021> | null;
-  updateAircraft: (aircraft: Cat021) => void;
+  ws: WebSocketClient<BBox, Cat021Message | Cat021Message[]> | null;
+  interpolator: Cat021Interpolator | null;
+  updateAircrafts: (reports: Cat021[]) => void;
   remove: (index: string) => void;
   connect: () => void;
   disconnect: () => void;
   getBBox: () => BBox | null;
+  cleanupOutsideBBox: (bbox: BBox) => void;
+  startInterpolation: () => void;
+  stopInterpolation: () => void;
 }
 
 export interface Cat021 {
@@ -38,100 +47,75 @@ export interface Cat021 {
   coordinates: number[];
   latitude: number;
   longitude: number;
+  updateTimestampMs?: number;
+  /** Age of the position when the server sent it. */
+  positionAgeMs?: number;
+  /** When the position was measured, on this browser's clock. */
+  positionTimeMs?: number;
+  /** Set when the backend stored this position as a point of the flight path. */
+  pathTimeMs?: number;
 }
 
 const useCat021 = create<Cat021State>()((set, get) => ({
   aircrafts: {},
   ws: null,
-  updateAircraft: (data) =>
-    set((state) => {
-      // const { getBBox } = get();
-      // const bbox = getBBox();
-      // if (bbox) {
-      //   const { minLat, minLon, maxLat, maxLon } = bbox;
-      //   const [lon, lat] = aircraft.coordinates;
+  interpolator: null,
+  updateAircrafts: (reports) => {
+    const { aircrafts, interpolator } = get();
+    const next = { ...aircrafts };
 
-      //   if (lat < minLat || lat > maxLat || lon < minLon || lon > maxLon) {
-      //     // console.log('[Cat021 Client] Dropping aircraft outside bbox:', aircraft.icaoAddress);
-      //     state.aircraftCache.delete(aircraft.icaoAddress);
-      //     return state;
-      //   }
-      // }
+    for (const data of reports) {
+      const prev = next[data.icaoAddress]?.current;
 
-      // if (!state.aircrafts) {
-      //   return { aircrafts: [aircraft] };
-      // }
-
-      // const exists = state.aircrafts.find((a) => a.icaoAddress === aircraft.icaoAddress);
-
-      // // console.log('new', aircraft);
-      // // console.log('old', exists);
-
-      // if (exists) {
-      //   state.aircraftCache.set(exists.icaoAddress, exists);
-
-      //   const prevTime = new Date(exists.updateTimestamp).getTime();
-      //   const newTime = new Date(aircraft.updateTimestamp).getTime();
-
-      //   // only replace if the new one is fresher
-      //   if (newTime > prevTime) {
-      //     return {
-      //       aircrafts: state.aircrafts.map((a) => (a.icaoAddress === aircraft.icaoAddress ? aircraft : a)),
-      //     };
-      //   }
-
-      //   // otherwise ignore stale update
-      //   return state;
-      // }
-
-      // state.aircraftCache.set(aircraft.icaoAddress, aircraft);
-
-      // // not in list → add it
-      // return { aircrafts: [...state.aircrafts, aircraft] };
-
-      const existing = state.aircrafts[data.icaoAddress];
-
-      if (!existing) {
-        // first time — no cache yet
-        return {
-          aircrafts: {
-            ...state.aircrafts,
-            [data.icaoAddress]: { current: data },
-          },
-        };
-      }
-
-      const prev = existing.current;
       // ignore duplicates or outdated data
-      if (new Date(data.updateTimestamp) <= new Date(prev.updateTimestamp)) {
-        return state;
-      }
+      if (prev && new Date(data.updateTimestamp) <= new Date(prev.updateTimestamp)) continue;
 
-      return {
-        aircrafts: {
-          ...state.aircrafts,
-          [data.icaoAddress]: { cache: prev, current: data },
-        },
-      };
-    }),
+      next[data.icaoAddress] = { cache: prev, current: data };
+      interpolator?.updateAircraft(data.icaoAddress, data);
+
+      // The interpolator moves known aircraft; only a new one has to be added here.
+      if (!prev) aircraftLayer.put(data);
+    }
+
+    // One store update per batch, so React renders once
+    set({ aircrafts: next });
+  },
   remove: (icaoAddress: string) =>
     set((state) => {
-      delete state.aircrafts[icaoAddress];
+      const { interpolator } = state;
 
-      return {
-        aircrafts: { ...state.aircrafts },
-      };
+      // Remove from map
+      aircraftLayer.remove(icaoAddress);
+
+      // Remove from interpolator
+      if (interpolator) {
+        interpolator.removeAircraft(icaoAddress);
+      }
+
+      // Remove from state
+      const newAircrafts = { ...state.aircrafts };
+      delete newAircrafts[icaoAddress];
+
+      return { aircrafts: newAircrafts };
     }),
   connect: () => {
     if (get().ws) {
       return;
     }
 
-    const cat021Ws = new WebSocketClient<BBox, Cat021>(`wss://${import.meta.env.VITE_APP_DOMAIN}/ws/cat021-track`, {
-      onOpen: onServiceConnected,
+    const protocol = import.meta.env.VITE_API_URL.startsWith('https') ? 'wss' : 'ws';
+    const cat021Ws = new WebSocketClient<BBox, Cat021Message | Cat021Message[]>(`${protocol}://${import.meta.env.VITE_APP_DOMAIN}/ws/cat021-track`, {
+      onOpen: () => {
+        console.log('[Cat021 Service] Connected successfully');
+        get().startInterpolation();
+        loadPath();
+      },
       onMessage: onMessageReceived,
-      onError: onServiceError,
-      onClose: (e) => console.log('[Cat021 Service] Disconnected', e.code, e.reason),
+      onError: (e) => console.error('[Cat021] WebSocket error', e.timeStamp),
+      onClose: (e) => {
+        console.log('[Cat021] Disconnected', e.code, e.reason);
+        get().stopInterpolation();
+      },
       reconnect: true,
       reconnectInterval: 5000,
       maxRetries: Infinity,
@@ -140,16 +124,73 @@ const useCat021 = create<Cat021State>()((set, get) => ({
     set({ ws: cat021Ws });
   },
   disconnect: () => {
-    const ws = get().ws;
+    const { ws, interpolator } = get();
     if (ws) {
       ws.close();
-      set({ ws: null });
     }
+
+    if (interpolator) {
+      interpolator.stop();
+      interpolator.clear();
+    }
+
+    set({ ws: null });
   },
   getBBox: () => {
     const { bbox } = useBBox.getState();
 
     return bbox;
+  },
+  cleanupOutsideBBox: (bbox: BBox) => {
+    set((state) => {
+      const filtered: typeof state.aircrafts = {};
+      Object.entries(state.aircrafts).forEach(([icao, { current }]) => {
+        if (current.latitude >= bbox.minLat && current.latitude <= bbox.maxLat && current.longitude >= bbox.minLon && current.longitude <= bbox.maxLon) {
+          filtered[icao] = state.aircrafts[icao];
+        }
+      });
+      return { aircrafts: filtered };
+    });
+  },
+
+  startInterpolation: () => {
+    const { interpolator } = get();
+
+    if (interpolator) {
+      console.log('[Cat021Interpolator] Already running');
+      return;
+    }
+
+    // Create new interpolator
+    const newInterpolator = new Cat021Interpolator();
+
+    // After a reconnect, aircraft that are gone must time out too
+    for (const [icaoAddress, { current }] of Object.entries(get().aircrafts)) {
+      newInterpolator.updateAircraft(icaoAddress, current);
+    }
+
+    // Start interpolation with callback to move the aircraft on the map
+    newInterpolator.start((icaoAddress, interpolatedData) => {
+      const { aircrafts } = get();
+      const aircraftData = aircrafts[icaoAddress];
+
+      if (!aircraftData) return;
+
+      aircraftLayer.put({ ...aircraftData.current, ...interpolatedData });
+    }, get().remove);
+
+    set({ interpolator: newInterpolator });
+    console.log('[Cat021Interpolator] Started successfully');
+  },
+
+  stopInterpolation: () => {
+    const { interpolator } = get();
+
+    if (interpolator) {
+      interpolator.stop();
+      console.log('[Cat021Interpolator] Stopped');
+      set({ interpolator: null });
+    }
   },
 }));
 
@@ -163,25 +204,19 @@ useCat021.subscribe(({ aircrafts }) => {
   }
 });
 
-const onServiceConnected = () => {
-  console.log('[Cat021 Service] Connected successfully');
-};
+const onMessageReceived = (message: Cat021Message | Cat021Message[]) => {
+  const { updateAircrafts, remove } = useCat021.getState();
+  const reports: Cat021[] = [];
 
-const onMessageReceived = (data: Cat021) => {
-  const { updateAircraft, remove } = useCat021.getState();
-
-  if ('delete' in data && data.delete === true) {
-    if (data.icaoAddress) {
-      remove(data.icaoAddress);
-    }
-    return;
+  // An older backend sends one aircraft per message
+  for (const data of [message].flat()) {
+    if ('delete' in data) remove(data.icaoAddress);
+    // An age instead of a timestamp, so a wrong browser clock does not move aircraft
+    else reports.push({ ...data, positionTimeMs: Date.now() - (data.positionAgeMs ?? 0) });
   }
 
-  updateAircraft(data);
-};
-
-const onServiceError = (event: Event) => {
-  console.error('[Cat021 Service] Service error', event.timeStamp);
+  updateAircrafts(reports);
+  reports.forEach(updatePath);
 };
 
 export default useCat021;

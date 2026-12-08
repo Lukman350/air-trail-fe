@@ -1,3 +1,5 @@
+import { similarIcons } from './similarIcons';
+
 export type AircraftIcon =
   | 'c919'
   | 'cl30'
@@ -1360,6 +1362,8 @@ export const aircraftIcons: AircraftIcons = {
   },
 };
 
+const similarIconByType = new Map(Object.entries(similarIcons).flatMap(([icon, types]) => types.split(' ').map((type) => [type, icon as AircraftIcon])));
+
 const getAircraftIcon = (type: string): IAircraftIcon => {
   switch (type) {
     case 'AS32':
@@ -1419,6 +1423,7 @@ const getAircraftIcon = (type: string): IAircraftIcon => {
     case 'E3TF':
       return aircraftIcons.e3cf;
     case 'C210':
+    case 'C212':
       return aircraftIcons.c206;
     case 'B3XM':
       return aircraftIcons.b39m;
@@ -1627,6 +1632,8 @@ const getAircraftIcon = (type: string): IAircraftIcon => {
     case 'P28A':
     case 'PA28':
       return aircraftIcons.p28x;
+    case 'GLF4':
+      return aircraftIcons.glf5;
     case 'A10':
     case 'A124':
     case 'A139':
@@ -1886,7 +1893,7 @@ const getAircraftIcon = (type: string): IAircraftIcon => {
     case 'YK40':
       return aircraftIcons[type.toLowerCase() as AircraftIcon];
     default:
-      return aircraftIcons.a320;
+      return aircraftIcons[similarIconByType.get(type) ?? 'a320'];
   }
 };
 

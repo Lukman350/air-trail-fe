@@ -1,0 +1,78 @@
+# Air Trail frontend
+
+Live aircraft map of Indonesia on a 3D globe. Tracks arrive over WebSocket from the Go backend; airports, flight plans and photos come over REST.
+
+The backend is a separate repo, `../../Golang/air-trail-backend`, with its own CLAUDE.md covering endpoints and the WebSocket contract.
+
+## Stack
+
+React 19, TypeScript 5.8, Vite 7, CesiumJS (`@cesium/engine` and `@cesium/core`, 3D globe), Zustand 5, Tailwind CSS 4, shadcn/ui on Radix, axios. Package manager: Bun.
+
+## Commands
+
+```bash
+bun install
+bun run dev      # Vite on port 5173, exposed on the network
+bun run lint
+bun run build    # tsc -b && vite build
+```
+
+- Tests: `bun test` (the interpolator, altitude colours and icon mapping, in `tests/`). Tested code must not import the map, which needs a browser; that is why `utils/geo.ts` is separate from `helper.ts`.
+- Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
+- Lint has no errors and one known warning, in the unused `PlaneMarker.tsx`.
+- `vite.config.ts` puts Cesium in its own chunk, so browsers keep it cached when only the app changes, and copies its workers and textures to `/cesium/`.
+- Cesium is free (Apache 2.0). The app uses no Cesium ion service or token: keep setting `baseLayer`, because Cesium's default imagery needs one.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `src/App.tsx` | Opens the WebSocket, fetches airports, lays out the UI |
+| `src/services/` | Stores with backend data: `useCat021` (WebSocket), `useAirport` |
+| `src/hooks/` | Other stores (`usePlaneSheet`, `useClickedPlane`, `usePanel`, `useWaypoint`, `useBBox`) and the `Cat021Interpolator` class |
+| `src/lib/map/` | Cesium: `Map.tsx` (clicks and hover), `useMap` store, `view.ts` (camera), `layer/` |
+| `src/components/` | Feature components; `ui/` is shadcn |
+| `src/utils/` | `websocket_client`, `axiosApi`, `icons` (type code to icon), `geo` (geometry, altitude colours), `contants` (panel list, spelled that way) |
+
+`@/` maps to `src/`.
+
+## Aircraft flow
+
+1. `useCat021.connect()` opens `/ws/cat021-track` and reconnects every 5 s.
+2. Each message is an array with all live aircraft (a single object also works). `updateAircrafts` applies it in one store update, by `icaoAddress` as `{ current, cache }`, where `cache` is the previous position, and ignores older timestamps. `{ delete: true }` removes an aircraft.
+3. `Cat021Interpolator` predicts every aircraft's position 30 times a second (every update redraws the whole map) from its last reported speed and heading, and writes to `aircraftLayer`. When a new report differs from the drawn position, the difference fades out over 8 s instead of jumping. It relies on `positionAgeMs` from the backend. It is the only animator. An aircraft is removed after 30 s without updates, or once its position is 2 minutes old; below 3,000 ft already at 20 s, because then it landed (same limits as `maxAge` in the backend).
+4. `aircraftLayer` draws the icon from `VITE_API_URL/aircraft/{icon}.svg`. `getIcons` maps the type code: first its own cases, then `similarIcons.ts`, then A320. An unknown type also shows as A320; fix that in the backend's `aircrafts_data`.
+5. Clicking an aircraft in `Map.tsx` sets `useClickedPlane` and opens `PlaneSheet`, which loads photos and AFTN data.
+6. `services/flightPath.ts` draws the path of the clicked aircraft only: history from `GET /tracks?icao=`, then live reports that carry `pathTimeMs`. `pathLayer.moveTail` draws the last piece, from the newest path point to the moving aircraft. Colours follow the altitude like Flightradar24 (`altitudeColor` in `geo.ts`).
+
+## Working with the map
+
+- Layers are module-level singletons (`aircraftLayer`, `airportLayer`, `pathLayer`), not React components. Each lists its Cesium collections in `primitives`, which `Map.tsx` adds to the scene. Outside components, read stores with `useX.getState()`.
+- The map only draws when asked (`requestRenderMode`). Call `requestRender()` from `useMap.ts` after changing anything.
+- `scene.pick(...).id` tells what was clicked: a string is an aircraft's `icaoAddress`, an object is an `Airport`. A new clickable layer needs its own kind of id.
+- The selected aircraft is `useClickedPlane`; the map has no selection of its own.
+- Import maths and colour classes (`Cartesian3`, `Color`, `Rectangle`) from `@cesium/core`, the rest from `@cesium/engine`.
+- Cesium takes longitude before latitude, and altitude in metres; convert with `flightLevelToMeters`.
+- Map tiles come from openstreetmap.org. Its attribution must stay visible, and its policy does not allow heavy use.
+
+## Unused code
+
+Left over from Leaflet and not used by the running app: `PlaneMarker`, `MapEvents`, `ZoomLevel`, `create_svg`, `events`, `useLayer`, `useWaypoint`. Do not extend them. Route lines for the selected aircraft exist only in `PlaneMarker`.
+
+## Known problems
+
+- `TestDebounce.tsx` is an unused, untracked experiment with a hardcoded token for an unrelated API. Do not commit it.
+- The bounding box is neither updated nor sent to the backend.
+- In `LayerControls`, each checkbox sits inside an accordion button, so clicking it also toggles the accordion.
+
+## Configuration
+
+`.env` **is tracked by git**, and `VITE_*` values end up in the public bundle, so never put secrets there.
+- `VITE_API_URL`: backend base URL with scheme.
+- `VITE_APP_DOMAIN`: backend host (and port) without scheme, for the WebSocket. `wss` is used when `VITE_API_URL` is https.
+
+## Conventions
+
+- Commits: `feat(scope): message`, `fix(scope): message`.
+- Single quotes, semicolons, 2-space indent, default exports for components and stores.
+- Response interfaces sit next to the store that fetches them and mirror the Go structs' JSON tags.

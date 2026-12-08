@@ -1,6 +1,7 @@
 import type { Cat021 } from '@/services/useCat021';
 import axiosApi from '@/utils/axiosApi';
 import { create } from 'zustand';
+import useClickedPlane from './useClickedPlane';
 
 export interface JetPhotosResponse {
   Reg: string;
@@ -60,7 +61,7 @@ interface PlaneSheetState {
   closeSheet: () => void;
   setPlane: (plane: Cat021) => void;
   setPhotos: (jetPhotos: JetPhotoImage[]) => void;
-  setAftn: (aftn: AftnResponse) => void;
+  setAftn: (aftn: AftnResponse | null) => void;
   fetchJetPhotos: (registration: string) => Promise<void>;
   fetchAftn: (callsign: string) => Promise<void>;
 }
@@ -75,20 +76,21 @@ const usePlaneSheet = create<PlaneSheetState>()((set, get) => ({
   closeSheet: () => set(() => ({ open: false })),
   setPlane: (plane: Cat021) => set({ plane }),
   setPhotos: (jetPhotos: JetPhotoImage[]) => set({ photos: jetPhotos }),
-  setAftn: (aftn: AftnResponse) => set({ aftn: aftn }),
+  setAftn: (aftn) => set({ aftn: aftn }),
   fetchJetPhotos: async (registration: string) => {
-    const response = await axiosApi.get<JetPhotosResponse>(`/jet_photos?reg=${registration}`);
+    const response = await axiosApi.get<JetPhotosResponse>(`/jet_photos?reg=${encodeURIComponent(registration)}`);
 
-    if (response.status === 200) {
+    // Another plane may have been selected while this one was loading
+    if (response.status === 200 && useClickedPlane.getState().plane?.registration === registration) {
       const body = response.data;
       const jetPhotos = body.Images ? body.Images : [];
       get().setPhotos(jetPhotos);
     }
   },
   fetchAftn: async (callsign: string) => {
-    const response = await axiosApi.get<AftnResponse>(`${callsign}/aftn`);
+    const response = await axiosApi.get<AftnResponse>(`${encodeURIComponent(callsign)}/aftn`);
 
-    if (response.status === 200) {
+    if (response.status === 200 && useClickedPlane.getState().plane?.callsign === callsign) {
       get().setAftn(response.data);
     }
   },

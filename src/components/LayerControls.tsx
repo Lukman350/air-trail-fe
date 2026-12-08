@@ -2,10 +2,24 @@ import { PlaneIcon, TowerControl } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Checkbox } from './ui/checkbox';
 import { Label } from './ui/label';
-import useLayer from '@/hooks/useLayer';
+import { useState } from 'react';
+import aircraftLayer from '@/lib/map/layer/aircraftLayer';
+import airportLayer from '@/lib/map/layer/airportLayer';
+
+function useVisible(layer: { visible: boolean }) {
+  const [visible, setVisible] = useState(layer.visible);
+
+  const toggle = () => {
+    layer.visible = !visible;
+    setVisible(!visible);
+  };
+
+  return [visible, toggle] as const;
+}
 
 export default function LayerControls() {
-  const layerControl = useLayer();
+  const [planesVisible, togglePlanes] = useVisible(aircraftLayer);
+  const [airportsVisible, toggleAirports] = useVisible(airportLayer);
 
   return (
     <Accordion type="single" collapsible className="w-full">
@@ -13,7 +27,7 @@ export default function LayerControls() {
         <AccordionTrigger className="cursor-pointer">
           <div className="flex justify-between items-center">
             <div className="flex gap-4 items-center">
-              <Checkbox id="plane" onCheckedChange={() => layerControl.togglePlaneLayer()} checked={layerControl.planeLayer} />
+              <Checkbox id="plane" onCheckedChange={togglePlanes} checked={planesVisible} />
               <div className="flex gap-2 items-center">
                 <PlaneIcon className="size-4 md:size-6" />
                 <Label htmlFor="plane" className="text-xs md:text-base font-medium">
@@ -31,7 +45,7 @@ export default function LayerControls() {
         <AccordionTrigger className="cursor-pointer">
           <div className="flex justify-between items-center">
             <div className="flex gap-4 items-center">
-              <Checkbox id="airport" onCheckedChange={() => layerControl.toggleAirportLayer()} checked={layerControl.airportLayer} />
+              <Checkbox id="airport" onCheckedChange={toggleAirports} checked={airportsVisible} />
               <div className="flex gap-2 items-center">
                 <TowerControl className="size-4 md:size-6" />
                 <Label htmlFor="airport" className="text-xs md:text-base font-medium">

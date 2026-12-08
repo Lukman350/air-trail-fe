@@ -9,6 +9,7 @@ import useClickedPlane from '@/hooks/useClickedPlane';
 
 export default function PlaneSheet() {
   const planeSheet = usePlaneSheet();
+  const { fetchJetPhotos, fetchAftn, setPhotos, setAftn } = planeSheet;
   const { setClickedPlane, plane } = useClickedPlane();
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -18,20 +19,30 @@ export default function PlaneSheet() {
   };
 
   useEffect(() => {
-    (async () => {
-      if (plane?.registration) {
-        setLoading(true);
-        await planeSheet.fetchJetPhotos(plane.registration);
-        setLoading(false);
-      }
-    })();
-  }, [plane?.registration]);
+    let active = true;
+    setPhotos([]);
+    setLoading(false);
+
+    if (plane?.registration) {
+      setLoading(true);
+      fetchJetPhotos(plane.registration)
+        .catch((err) => console.warn('Failed to fetch photos', err))
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [plane?.registration, fetchJetPhotos, setPhotos]);
 
   useEffect(() => {
-    if (plane?.callsign) {
-      planeSheet.fetchAftn(plane.callsign);
-    }
-  }, [plane?.callsign]);
+    setAftn(null);
+
+    // 404 is normal: not every flight has AFTN data
+    if (plane?.callsign) fetchAftn(plane.callsign).catch(() => {});
+  }, [plane?.callsign, fetchAftn, setAftn]);
 
   return (
     <Sheet
@@ -55,7 +66,7 @@ export default function PlaneSheet() {
                     planeSheet.photos?.map((image, index) => (
                       <CarouselItem key={index} className="relative h-[200px] m-0 px-2">
                         <div className="relative shadow-lg">
-                          <img src={image.Image} alt={`${plane?.registration}'s Photo`} className="w-full h-[200px] object-cover" />
+                          <img src={image.Image} loading="lazy" alt={`${plane?.registration}'s Photo`} className="w-full h-[200px] object-cover" />
                           <div className="flex justify-between items-center w-full absolute bottom-2 px-2 bg-gradient-to-r from-slate-900 to-slate-100/0">
                             <p className="text-white font-light text-xs truncate w-full">&copy; {image.Photographer}</p>
                             <p className="text-white font-light text-xs truncate w-full">{image.Location}</p>
@@ -78,9 +89,9 @@ export default function PlaneSheet() {
                 )}
               </Carousel>
               <div className="my-4 flex justify-between">
-                <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">{plane?.fpDep || 'N/A'}</h2>
+                <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">{plane?.fpDep || planeSheet.aftn?.departure || 'N/A'}</h2>
                 <PlaneTakeoff className="size-8" />
-                <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">{plane?.fpDest || 'N/A'}</h2>
+                <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">{plane?.fpDest || planeSheet.aftn?.destination || 'N/A'}</h2>
               </div>
               <Table>
                 <TableCaption>Last Received: {plane?.updateTimestamp ? new Date(plane?.updateTimestamp).toUTCString() : ''}</TableCaption>
@@ -103,15 +114,15 @@ export default function PlaneSheet() {
                   </TableRow>
                   <TableRow>
                     <TableCell className="font-medium">Altitude</TableCell>
-                    <TableCell>{flightLevelToFeet(plane?.flightLevel)} ft</TableCell>
+                    <TableCell>{flightLevelToFeet(plane?.flightLevel).toFixed(0)} ft</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell className="font-medium">Latitude</TableCell>
-                    <TableCell>{plane?.coordinates[1]}</TableCell>
+                    <TableCell>{plane?.coordinates[1].toFixed(4)}</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell className="font-medium">Longitude</TableCell>
-                    <TableCell>{plane?.coordinates[0]}</TableCell>
+                    <TableCell>{plane?.coordinates[0].toFixed(4)}</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell className="font-medium">Data Source</TableCell>

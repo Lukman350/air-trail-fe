@@ -1,15 +1,18 @@
 import { LocateFixed } from 'lucide-react';
-import { useMap } from 'react-leaflet';
 import { Button } from './ui/button';
+import useMap from '@/lib/map/useMap';
+import { IndonesiaBound } from '@/lib/map/view';
 
 export default function ButtonLocate() {
-  const map = useMap();
+  const { map } = useMap();
 
   const locateToCenter = () => {
-    map.flyTo([-0.7893, 113.9213], 5.15, {
-      animate: true,
-      duration: 3,
-    });
+    map?.camera.flyTo({ destination: IndonesiaBound });
+
+    // map.flyTo([-0.7893, 113.9213], 5.15, {
+    //   animate: true,
+    //   duration: 3,
+    // });
   };
 
   return (
