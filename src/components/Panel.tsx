@@ -11,6 +11,8 @@ export default function Panel({ panel, ...props }: PanelProps) {
 
   return (
     <div
+      // A closed panel is only moved off the screen; keep the keyboard out of it
+      inert={!isPanelToggled(panel)}
       className={`absolute left-20 xl:left-28 bottom-6 ${
         isPanelToggled(panel) ? 'translate-x-0' : '-translate-x-[1000px]'
       } transition duration-300 shadow-lg z-[1000] p-4 w-[250px] md:w-[400px] bg-background rounded`}

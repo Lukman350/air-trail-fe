@@ -32,8 +32,12 @@ interface InterpolatorConfig {
 /**
  * An aircraft is gone when its position is older than this. Same limits as maxAge in the backend.
  * Below 3,000 ft reports come every few seconds, so silence means it landed and must not fly on.
+ * The ground radar is silent about parked aircraft for longer.
  */
-const getMaxPositionAge = ({ flightLevel }: Cat021) => ((flightLevel ?? 0) < 30 ? 20000 : 120000);
+const getMaxPositionAge = ({ flightLevel, onGround }: Cat021) => (!onGround && (flightLevel ?? 0) < 30 ? 20000 : 120000);
+
+// On the ground things stop and turn at any moment. The ground radar reports every 6 s.
+const MAX_GROUND_PREDICTION = 12000;
 
 const NO_OFFSET: Position = { latitude: 0, longitude: 0, flightLevel: 0, heading: 0 };
 
@@ -141,7 +145,7 @@ export class Cat021Interpolator {
     let { latitude, longitude } = report;
 
     if (report.speed && report.heading != null) {
-      const elapsed = now - (report.positionTimeMs ?? receivedAt);
+      const elapsed = Math.min(now - (report.positionTimeMs ?? receivedAt), report.onGround ? MAX_GROUND_PREDICTION : Infinity);
       [latitude, longitude] = destinationPoint(latitude, longitude, report.heading, (report.speed * KNOTS_TO_MPS * elapsed) / 1000);
     }
 

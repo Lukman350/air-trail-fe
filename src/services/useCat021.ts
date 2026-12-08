@@ -47,6 +47,10 @@ export interface Cat021 {
   coordinates: number[];
   latitude: number;
   longitude: number;
+  /** Seen on the ground by the airport's ground radar. */
+  onGround?: boolean;
+  /** An airport vehicle, not an aircraft. */
+  vehicle?: boolean;
   updateTimestampMs?: number;
   /** Age of the position when the server sent it. */
   positionAgeMs?: number;

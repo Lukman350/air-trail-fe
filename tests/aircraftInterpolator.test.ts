@@ -82,3 +82,13 @@ test('reports an aircraft without updates as gone', () => {
   at(T + 30_001);
   expect(gone).toEqual(['a']);
 });
+
+test('keeps a target of the ground radar for 2 minutes, but does not let it drift away', () => {
+  const { interpolator, at, gone } = setup();
+  at(T);
+  interpolator.updateAircraft('a', { ...report(100, T), flightLevel: 0, onGround: true });
+  const stopped = at(T + 12_000).longitude!;
+  interpolator.updateAircraft('a', { ...report(100, T), flightLevel: 0, onGround: true });
+  expect(at(T + 25_000).longitude).toBeCloseTo(stopped, 6);
+  expect(gone).toEqual([]);
+});
