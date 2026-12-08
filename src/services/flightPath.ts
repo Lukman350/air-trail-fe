@@ -6,7 +6,7 @@ import { flightLevelToMeters } from '@/utils/geo';
 import type { Cat021 } from './useCat021';
 
 /** [longitude, latitude, flightLevel, unixMs] */
-type PathPoint = [number, number, number, number];
+export type PathPoint = [number, number, number, number];
 
 // The path of the clicked aircraft, oldest point first
 let selected: string | undefined;
@@ -16,6 +16,7 @@ const lastTime = (list: PathPoint[]) => list.at(-1)?.[3] ?? 0;
 
 function setPoints(next: PathPoint[]) {
   points = next;
+  useClickedPlane.setState({ path: points });
   pathLayer.setPath(points.map(([longitude, latitude, flightLevel]) => [longitude, latitude, flightLevelToMeters(flightLevel)]));
 }
 

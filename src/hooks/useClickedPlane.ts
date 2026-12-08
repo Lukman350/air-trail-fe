@@ -1,8 +1,11 @@
+import type { PathPoint } from '@/services/flightPath';
 import type { Cat021 } from '@/services/useCat021';
 import { create } from 'zustand';
 
 interface UseClickedPlaneState {
   plane?: Cat021;
+  /** Where the plane has flown, oldest first. Set by flightPath.ts. */
+  path: PathPoint[];
   /** Whether the camera follows the plane */
   following: boolean;
   setClickedPlane: (plane: Cat021 | undefined) => void;
@@ -11,6 +14,7 @@ interface UseClickedPlaneState {
 
 const useClickedPlane = create<UseClickedPlaneState>((set) => ({
   plane: undefined,
+  path: [],
   following: false,
   // Also called with newer data of the same plane
   setClickedPlane: (plane) => set((state) => ({ plane, following: state.following && plane?.icaoAddress === state.plane?.icaoAddress })),
