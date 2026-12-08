@@ -37,7 +37,12 @@ export async function loadPath() {
 /** Extends the path. The backend decides which reports become path points. */
 export function updatePath({ icaoAddress, longitude, latitude, flightLevel, pathTimeMs }: Cat021) {
   if (icaoAddress === selected && pathTimeMs && pathTimeMs > lastTime(points)) {
+    const gap = pathTimeMs - lastTime(points);
+
     setPoints([...points, [longitude, latitude, flightLevel ?? 0, pathTimeMs]]);
+
+    // It may have been parked; the backend knows where the new flight starts
+    if (points.length > 1 && gap > 20 * 60_000) loadPath();
   }
 }
 
