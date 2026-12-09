@@ -1,52 +1,24 @@
 import usePlaneSheet from '@/hooks/usePlaneSheet';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
 import { Table, TableCaption, TableRow, TableBody, TableCell } from './ui/table';
-import { Crosshair, Plane, PlaneLanding, PlaneTakeoff, TowerControl, type LucideIcon } from 'lucide-react';
+import { Crosshair } from 'lucide-react';
 import { Button } from './ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { useEffect, useState } from 'react';
 import { Skeleton } from './ui/skeleton';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useAirport from '@/services/useAirport';
-import { getFlightPhase, type FlightPhase } from '@/utils/flightPhase';
-import { getFlightProgress, type LatLon } from '@/utils/flightProgress';
-
-const phaseIcons: Record<FlightPhase, LucideIcon> = {
-  'On ground': TowerControl,
-  'Take-off': PlaneTakeoff,
-  Climbing: PlaneTakeoff,
-  Cruise: Plane,
-  Descending: PlaneLanding,
-  Landing: PlaneLanding,
-};
+import { getFlightPhase } from '@/utils/flightPhase';
+import FlightCard from './FlightCard';
 
 export default function PlaneSheet() {
   const planeSheet = usePlaneSheet();
-  const { fetchJetPhotos, fetchAftn, setPhotos, setAftn } = planeSheet;
+  const { fetchJetPhotos, fetchAftn, fetchUsualRoute, setPhotos, setAftn } = planeSheet;
   const { setClickedPlane, plane, path, following, setFollowing } = useClickedPlane();
-  const { airports, worldAirports, fetchWorldAirports } = useAirport();
+  const { worldAirports, fetchWorldAirports } = useAirport();
   const [loading, setLoading] = useState<boolean>(false);
 
-  const { aftn } = planeSheet;
-  const departure = plane?.fpDep || aftn?.departure;
-  const destination = plane?.fpDest || aftn?.destination;
   const phase = plane && getFlightPhase(plane, path);
-  const PhaseIcon = phase && phaseIcons[phase];
-
-  // Our own list only has airports in and near Indonesia. The flight plan can be of another flight than fpDep and fpDest.
-  const getAirportName = (code?: string) =>
-    airports?.find((airport) => airport.code === code)?.name ||
-    (code === aftn?.departure ? aftn?.departure_airport?.airport_name : code === aftn?.destination ? aftn?.destination_airport?.airport_name : undefined);
-
-  const getAirportPosition = (code = ''): LatLon | undefined => {
-    const airport = airports?.find((airport) => airport.code === code);
-
-    return airport ? [airport.latitude, airport.longitude] : worldAirports?.[code];
-  };
-
-  const from = getAirportPosition(departure);
-  const to = getAirportPosition(destination);
-  const progress = plane && from && to && getFlightProgress(from, to, [plane.latitude, plane.longitude]);
 
   const flightLevelToFeet = (flightLevel: number | undefined): number => {
     if (flightLevel == null || isNaN(flightLevel)) return 0;
@@ -79,9 +51,14 @@ export default function PlaneSheet() {
   useEffect(() => {
     setAftn(null);
 
-    // 404 is normal: not every flight has AFTN data
-    if (plane?.callsign && !plane.vehicle) fetchAftn(plane.callsign).catch(() => {});
-  }, [plane?.callsign, plane?.vehicle, fetchAftn, setAftn]);
+    const callsign = plane?.callsign;
+
+    // 404 is normal: not every flight has AFTN data or a usual route
+    if (callsign && !plane.vehicle)
+      fetchAftn(callsign)
+        .catch(() => fetchUsualRoute(callsign))
+        .catch(() => {});
+  }, [plane?.callsign, plane?.vehicle, fetchAftn, fetchUsualRoute, setAftn]);
 
   return (
     <Sheet
@@ -92,10 +69,13 @@ export default function PlaneSheet() {
       }}
       modal={false}
     >
-      <SheetContent className="w-screen md:w-[400px] h-max absolute md:top-8 md:right-8 z-[1000] rounded" onInteractOutside={(e) => e.preventDefault()}>
-        <SheetHeader>
+      <SheetContent className="w-screen md:w-[400px] h-max max-h-screen md:max-h-[calc(100vh-4rem)] absolute md:top-8 md:right-8 z-[1000] rounded" onInteractOutside={(e) => e.preventDefault()}>
+        <SheetHeader className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
           <div className="flex items-center justify-between pr-10">
-            <SheetTitle className="scroll-m-20 text-xl font-semibold tracking-tight">{plane?.callsign}</SheetTitle>
+            <SheetTitle className="scroll-m-20 text-xl font-semibold tracking-tight">
+              {plane?.callsign}
+              {!plane?.vehicle && <span className="ml-2 text-sm font-normal text-muted-foreground">{phase}</span>}
+            </SheetTitle>
             <Button variant={following ? 'default' : 'secondary'} size="sm" className="h-7 cursor-pointer" aria-pressed={following} onClick={() => setFollowing(!following)}>
               <Crosshair /> Follow
             </Button>
@@ -134,27 +114,7 @@ export default function PlaneSheet() {
                       </>
                     )}
                   </Carousel>
-                  <div className="my-4 grid grid-cols-[1fr_auto_1fr] gap-3">
-                    <div>
-                      <h2 className="text-3xl font-semibold tracking-tight">{departure || 'N/A'}</h2>
-                      <p className="text-xs">{getAirportName(departure)}</p>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 text-xs">
-                      {/* The icon points up and to the right */}
-                      {PhaseIcon && <PhaseIcon className={phase === 'Cruise' ? 'size-8 rotate-45' : 'size-8'} />}
-                      {phase}
-                    </div>
-                    <div className="text-right">
-                      <h2 className="text-3xl font-semibold tracking-tight">{destination || 'N/A'}</h2>
-                      <p className="text-xs">{getAirportName(destination)}</p>
-                    </div>
-                  </div>
-                  {progress !== undefined && (
-                    <div role="progressbar" aria-label="Flight progress" aria-valuenow={progress} className="relative mx-2.5 mt-5 mb-6 h-1.5 rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
-                      <Plane className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rotate-45 fill-primary text-primary" style={{ left: `${progress}%` }} />
-                    </div>
-                  )}
+                  {plane && phase && <FlightCard plane={plane} phase={phase} />}
                 </>
               )}
               <Table>

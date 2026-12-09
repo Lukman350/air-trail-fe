@@ -1,11 +1,13 @@
 import axiosApi from '@/utils/axiosApi';
-import type { LatLon } from '@/utils/flightProgress';
 import { create } from 'zustand';
+
+/** [latitude, longitude, IATA code, city, time zone] */
+export type WorldAirport = [number, number, string, string, string];
 
 interface AirportState {
   airports: Airport[] | null;
   /** Airports worldwide by ICAO code. The backend only has those in and near Indonesia. */
-  worldAirports: Record<string, LatLon> | null;
+  worldAirports: Record<string, WorldAirport> | null;
   fetchAirport: () => Promise<void>;
   fetchWorldAirports: () => Promise<void>;
 }
