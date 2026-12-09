@@ -56,7 +56,8 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 ## Search, filter, follow and links
 
 - `Search` matches callsign, registration and type of live aircraft. `?flight=GIA564` (callsign, registration or ICAO address) fills the search box and selects the aircraft once it is live. `selectPlane.ts` keeps the address bar in sync with the selection.
-- `FilterPanel` writes to `useFilter`; `aircraftLayer.put` applies it. The selected aircraft always stays visible. Airline means the first three letters of a callsign like GIA564. A new helicopter icon must also go in `helicopterIcons` in `planeFilter.ts`.
+- `FilterPanel` writes to `useFilter`; `aircraftLayer.put` applies it. The selected aircraft always stays visible. Airline means the first three letters of a callsign like GIA564. A new helicopter icon must also go in `rotors.ts`, which the filter uses too.
+- Helicopters are two billboards: the body from `public/assets/icons/helicopters/` (the backend's icon without blades, centred on the rotor) and a rotor that `aircraftLayer` draws and spins, except on the ground. The H47 has two rotors and keeps its still icon.
 - `following` in `useClickedPlane` ties the camera to the selected aircraft (`follow` in `view.ts`). Dragging then turns around the aircraft. Call `setFollowing(false)` before moving the camera elsewhere.
 
 ## Working with the map

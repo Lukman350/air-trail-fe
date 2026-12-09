@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
+import { readdirSync } from 'node:fs';
 import { aircraftIcons, getIcons } from '@/utils/icons';
+import { rotors } from '@/utils/rotors';
 import { similarIcons } from '@/utils/similarIcons';
 
 test('types without their own icon get a similar one', () => {
@@ -11,4 +13,10 @@ test('every similar icon exists and no type is listed twice', () => {
 
   expect(Object.keys(similarIcons).filter((icon) => !(icon in aircraftIcons))).toEqual([]);
   expect(new Set(types).size).toBe(types.length);
+});
+
+test('every rotor has a helicopter without blades', () => {
+  const images = readdirSync('public/assets/icons/helicopters').map((file) => file.replace('.svg', ''));
+
+  expect(Object.keys(rotors).sort()).toEqual(images.sort());
 });

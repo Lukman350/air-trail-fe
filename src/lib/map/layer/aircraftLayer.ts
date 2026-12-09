@@ -2,8 +2,9 @@ import useClickedPlane from '@/hooks/useClickedPlane';
 import useFilter from '@/hooks/useFilter';
 import type { Cat021 } from '@/services/useCat021';
 import { flightLevelToMeters, toRad } from '@/utils/geo';
-import { getIcons } from '@/utils/icons';
+import { getIcons, type AircraftIcon } from '@/utils/icons';
 import { matchesFilter } from '@/utils/planeFilter';
+import { rotors } from '@/utils/rotors';
 import { Cartesian2, Cartesian3, Color, DistanceDisplayCondition, NearFarScalar } from '@cesium/core';
 import { BillboardCollection, HorizontalOrigin, LabelCollection, LabelStyle, VerticalOrigin, type Billboard, type Label } from '@cesium/engine';
 import useMap, { requestRender } from '../useMap';
@@ -12,6 +13,10 @@ import pathLayer from './pathLayer';
 
 const ICON_SIZE = 30;
 const VEHICLE_SIZE = 20;
+// The rotor is in the middle of the image, so there is empty space in front of the helicopter
+const HELICOPTER_SIZE = 44;
+// Degrees per millisecond. Much faster, and the blades seem to stand still or turn back.
+const ROTOR_SPEED = 0.3;
 const YELLOW = Color.fromCssColorString('#fcd34d');
 const CYAN = Color.fromCssColorString('#67e8f9');
 const RED = Color.fromCssColorString('#f87171');
@@ -45,24 +50,49 @@ const planes = createGroup();
 /** Airport vehicles. They are tracked like aircraft, but can be hidden separately. */
 export const vehicleLayer = createGroup();
 
-const aircraft = new Map<string, { billboard: Billboard; label: Label; group: typeof planes }>();
+const aircraft = new Map<string, { billboard: Billboard; rotor?: Billboard; label: Label; group: typeof planes }>();
 
 let selected: string | undefined;
 let hovered: string | undefined;
 
 /** The SVGs come in many sizes. Drawn on one small canvas size they stay sharp, and keep their shape. */
-async function loadIcon(url: string) {
+async function loadIcon(url: string, size: number) {
   const image = new Image();
   image.crossOrigin = 'anonymous';
   image.src = url;
   await image.decode();
 
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = ICON_SIZE * 1.5;
+  canvas.width = canvas.height = size * 1.5;
 
   const scale = canvas.width / Math.max(image.width, image.height);
   const [width, height] = [image.width * scale, image.height * scale];
   canvas.getContext('2d')!.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+
+  return canvas;
+}
+
+function drawRotor({ blades, length }: { blades: number; length: number }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = HELICOPTER_SIZE * 1.5;
+
+  const half = canvas.width / 2;
+  const context = canvas.getContext('2d')!;
+  context.translate(half, half);
+  context.lineCap = 'round';
+
+  for (let blade = 0; blade < blades; blade++) {
+    const angle = (blade * 2 * Math.PI) / blades;
+    context.moveTo(0, 0);
+    context.lineTo(Math.sin(angle) * length * half, -Math.cos(angle) * length * half);
+  }
+
+  // White takes the colour of the billboard, black stays an outline
+  for (const [color, width] of [['black', 0.13], ['white', 0.08]] as const) {
+    context.strokeStyle = color;
+    context.lineWidth = width * half;
+    context.stroke();
+  }
 
   return canvas;
 }
@@ -75,6 +105,10 @@ function updateStyle(icaoAddress?: string) {
   shapes.billboard.color = shapes.label.fillColor = icaoAddress === selected ? RED : shapes.group === vehicleLayer ? CYAN : YELLOW;
   if (icaoAddress !== selected) shapes.billboard.eyeOffset = shapes.label.eyeOffset = Cartesian3.ZERO;
   shapes.billboard.scale = icaoAddress === hovered ? 1.25 : 1;
+  if (shapes.rotor) {
+    shapes.rotor.color = shapes.billboard.color;
+    shapes.rotor.scale = shapes.billboard.scale;
+  }
   requestRender();
 }
 
@@ -97,7 +131,6 @@ const aircraftLayer = {
 
     if (!shapes) {
       const group = data.vehicle ? vehicleLayer : planes;
-      const size = data.vehicle ? VEHICLE_SIZE : ICON_SIZE;
 
       shapes = {
         group,
@@ -105,8 +138,6 @@ const aircraftLayer = {
         billboard: group.billboards.add({
           id: icaoAddress,
           position,
-          width: size,
-          height: size,
           // Rotation is measured from north
           alignedAxis: Cartesian3.UNIT_Z,
           scaleByDistance: SCALE_BY_DISTANCE,
@@ -118,7 +149,6 @@ const aircraftLayer = {
           style: LabelStyle.FILL_AND_OUTLINE,
           outlineColor: Color.BLACK,
           outlineWidth: 3,
-          pixelOffset: new Cartesian2(0, -20),
           horizontalOrigin: HorizontalOrigin.CENTER,
           verticalOrigin: VerticalOrigin.BOTTOM,
         }),
@@ -128,9 +158,23 @@ const aircraftLayer = {
     }
 
     const { billboard, label } = shapes;
+    const { map } = useMap.getState();
     const icon = data.vehicle ? 'vehicle' : getIcons(data.aircraftType || 'A320').icon;
 
-    if (billboard.image !== icon) billboard.setImage(icon, () => loadIcon(`${import.meta.env.VITE_API_URL}/aircraft/${icon}.svg`));
+    if (billboard.image !== icon) {
+      const rotor = data.vehicle ? undefined : rotors[icon as AircraftIcon];
+      const size = data.vehicle ? VEHICLE_SIZE : rotor ? HELICOPTER_SIZE : ICON_SIZE;
+      const url = rotor ? `/assets/icons/helicopters/${icon}.svg` : `${import.meta.env.VITE_API_URL}/aircraft/${icon}.svg`;
+
+      billboard.width = billboard.height = size;
+      label.pixelOffset = new Cartesian2(0, rotor ? -26 : -20);
+      billboard.setImage(icon, () => loadIcon(url, size));
+
+      if (shapes.rotor) shapes.group.billboards.remove(shapes.rotor);
+      shapes.rotor = rotor && shapes.group.billboards.add({ id: icaoAddress, position, width: size, height: size, scaleByDistance: SCALE_BY_DISTANCE });
+      shapes.rotor?.setImage(`rotor-${icon}`, () => drawRotor(rotor!));
+      updateStyle(icaoAddress);
+    }
 
     billboard.position = label.position = position;
     billboard.rotation = -toRad(data.heading ?? 0);
@@ -145,12 +189,21 @@ const aircraftLayer = {
     billboard.show = label.show = icaoAddress === selected || matchesFilter(data, useFilter.getState());
 
     if (icaoAddress === selected) {
-      const { map } = useMap.getState();
-
       pathLayer.moveTail(data, position, altitude);
       if (map && useClickedPlane.getState().following) follow(map, position);
       // A bit closer to the camera, so the flight path is drawn below the icon and the callsign
       if (map) billboard.eyeOffset = label.eyeOffset = new Cartesian3(0, 0, -0.05 * Cartesian3.distance(map.camera.positionWC, position));
+    }
+
+    const { rotor } = shapes;
+
+    if (rotor) {
+      rotor.position = position;
+      rotor.show = billboard.show;
+      rotor.distanceDisplayCondition = billboard.distanceDisplayCondition;
+      if (!data.onGround) rotor.rotation = toRad((Date.now() * ROTOR_SPEED) % 360);
+      // Just above the helicopter
+      if (map) rotor.eyeOffset = new Cartesian3(0, 0, billboard.eyeOffset.z - 0.001 * Cartesian3.distance(map.camera.positionWC, position));
     }
 
     requestRender();
@@ -162,6 +215,7 @@ const aircraftLayer = {
     if (!shapes) return;
 
     shapes.group.billboards.remove(shapes.billboard);
+    if (shapes.rotor) shapes.group.billboards.remove(shapes.rotor);
     shapes.group.labels.remove(shapes.label);
     aircraft.delete(icaoAddress);
 
