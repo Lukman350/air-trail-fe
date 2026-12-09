@@ -1,9 +1,15 @@
 import axiosApi from '@/utils/axiosApi';
 import { create } from 'zustand';
 
+/** [latitude, longitude, IATA code, city, time zone] */
+export type WorldAirport = [number, number, string, string, string];
+
 interface AirportState {
   airports: Airport[] | null;
+  /** Airports worldwide by ICAO code. The backend only has those in and near Indonesia. */
+  worldAirports: Record<string, WorldAirport> | null;
   fetchAirport: () => Promise<void>;
+  fetchWorldAirports: () => Promise<void>;
 }
 
 export interface Airport {
@@ -29,12 +35,18 @@ export interface Airport {
 
 const useAirport = create<AirportState>((set) => ({
   airports: null,
+  worldAirports: null,
   fetchAirport: async () => {
     const response = await axiosApi.get<Airport[]>('/airports');
 
     if (response.status === 200) {
       set({ airports: response.data });
     }
+  },
+  fetchWorldAirports: async () => {
+    const response = await fetch('/assets/data/airports.json');
+
+    if (response.ok) set({ worldAirports: await response.json() });
   },
 }));
 

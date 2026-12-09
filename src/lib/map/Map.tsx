@@ -9,7 +9,7 @@ import airportLayer, { getAirportPosition } from './layer/airportLayer';
 import pathLayer from './layer/pathLayer';
 import AirportBalloon from '@/components/AirportBalloon';
 import useCat021 from '@/services/useCat021';
-import usePlaneSheet from '@/hooks/usePlaneSheet';
+import { selectPlane } from '@/services/selectPlane';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useAirport, { type Airport } from '@/services/useAirport';
 
@@ -50,14 +50,10 @@ export default function Map() {
 
       if (typeof picked === 'string') {
         const plane = useCat021.getState().aircrafts[picked]?.current;
-        const target = aircraftLayer.getPosition(picked);
 
-        if (!plane || !target) return;
-
-        useClickedPlane.getState().setClickedPlane(plane);
-        usePlaneSheet.getState().openSheet();
-        panTo(map, target);
+        if (plane) selectPlane(plane);
       } else if (picked) {
+        useClickedPlane.getState().setFollowing(false);
         panTo(map, getAirportPosition(picked));
       }
     }, ScreenSpaceEventType.LEFT_CLICK);

@@ -82,3 +82,54 @@ test('reports an aircraft without updates as gone', () => {
   at(T + 30_001);
   expect(gone).toEqual(['a']);
 });
+
+test('keeps a target of the ground radar for 2 minutes, but does not let it drift away', () => {
+  const { interpolator, at, gone } = setup();
+  at(T);
+  interpolator.updateAircraft('a', groundReport(0, 100, T));
+  const stopped = at(T + 12_000).longitude!;
+  interpolator.updateAircraft('a', groundReport(0, 100, T));
+  expect(at(T + 25_000).longitude).toBeCloseTo(stopped, 6);
+  expect(gone).toEqual([]);
+});
+
+// 0.0001 degree is 11 m. The reported heading and speed are wrong on purpose.
+const groundReport = (latitude: number, longitude: number, positionTimeMs: number) =>
+  ({ latitude, longitude, positionTimeMs, heading: 200, speed: 10, flightLevel: 0, onGround: true, asterixType: 'Cat062' }) as Cat021;
+
+test('a parked aircraft does not follow the jitter of the ground radar', () => {
+  const { interpolator, at } = setup();
+  at(T);
+  for (let i = 0; i < 10; i++) {
+    interpolator.updateAircraft('a', groundReport(i % 2 ? 0.0001 : 0, 100, T + i * 6000));
+    expect(at(T + i * 6000 + 3000)).toMatchObject({ latitude: 0, longitude: 100, heading: 200 });
+  }
+});
+
+test('a taxiing aircraft follows its real path around a corner, nose first', () => {
+  const { interpolator, at } = setup();
+  at(T);
+  // 60 m every 6 s: east for a minute, then north
+  for (let i = 0; i <= 20; i++) {
+    interpolator.updateAircraft('a', groundReport(Math.max(0, i - 10) * 0.00054, 100 + Math.min(i, 10) * 0.00054, T + i * 6000));
+    for (let second = 0; second < 6; second++) at(T + i * 6000 + second * 1000);
+    if (i === 10) expect(at(T + 65_500).heading).toBeCloseTo(90, 0);
+  }
+  const { heading, longitude, latitude } = at(T + 126_000);
+  expect(Math.min(heading!, 360 - heading!)).toBeLessThan(5);
+  expect(longitude).toBeCloseTo(100.0054, 4);
+  // 8 s late, and the length of the rope behind
+  expect(latitude).toBeCloseTo((126 - 8 - 60) * 0.00009 - 0.000135, 4);
+});
+
+test('a departing aircraft is no longer drawn late once it is fast', () => {
+  const { interpolator, at } = setup();
+  at(T);
+  interpolator.updateAircraft('a', groundReport(0, 100, T));
+  expect(interpolator.getDelay('a')).toBe(8000);
+  [40, 70, 100, 130].forEach((speed, i) => {
+    at(T + (i + 1) * 6000);
+    interpolator.updateAircraft('a', { ...groundReport(0, 100 + (i + 1) * 0.002, T + (i + 1) * 6000), speed, onGround: speed < 50 });
+  });
+  expect(interpolator.getDelay('a')).toBe(0);
+});

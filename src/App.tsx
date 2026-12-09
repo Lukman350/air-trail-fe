@@ -2,6 +2,7 @@ import useCat021 from '@/services/useCat021';
 import { useEffect } from 'react';
 import ButtonLocate from '@/components/ButtonLocate';
 import { Button } from '@/components/ui/button';
+import Search from '@/components/Search';
 import PlaneSheet from '@/components/PlaneSheet';
 import useAirport from '@/services/useAirport';
 import usePanel from '@/hooks/usePanel';
@@ -47,6 +48,7 @@ function App() {
   return (
     <>
       <Map />
+      <Search />
       <ButtonLocate />
       {/* <MapContainer
         center={[-0.7893, 113.9213]}
@@ -96,7 +98,7 @@ function App() {
         <div className="absolute left-4 bottom-6 shadow-lg z-[1000]">
           <div className="flex md:w-14 flex-col gap-2 rounded bg-background">
             {panels.map((panel) => (
-              <Button key={panel.id} variant="ghost" className="cursor-pointer" onClick={() => togglePanel(panel)}>
+              <Button key={panel.id} variant="ghost" className="cursor-pointer" aria-label={panel.title} title={panel.title} onClick={() => togglePanel(panel)}>
                 <panel.icon />
               </Button>
             ))}

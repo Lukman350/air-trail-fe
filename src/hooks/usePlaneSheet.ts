@@ -56,6 +56,8 @@ interface PlaneSheetState {
   plane: Cat021 | null;
   photos: JetPhotoImage[] | null;
   aftn: AftnResponse | null;
+  /** ICAO codes of the airports this callsign usually flies between. Only loaded without AFTN data. */
+  usualRoute: string[] | null;
   toggle: () => void;
   openSheet: () => void;
   closeSheet: () => void;
@@ -64,6 +66,7 @@ interface PlaneSheetState {
   setAftn: (aftn: AftnResponse | null) => void;
   fetchJetPhotos: (registration: string) => Promise<void>;
   fetchAftn: (callsign: string) => Promise<void>;
+  fetchUsualRoute: (callsign: string) => Promise<void>;
 }
 
 const usePlaneSheet = create<PlaneSheetState>()((set, get) => ({
@@ -71,12 +74,13 @@ const usePlaneSheet = create<PlaneSheetState>()((set, get) => ({
   plane: null,
   photos: [],
   aftn: null,
+  usualRoute: null,
   toggle: () => set((state) => ({ open: !state.open })),
   openSheet: () => set(() => ({ open: true })),
   closeSheet: () => set(() => ({ open: false })),
   setPlane: (plane: Cat021) => set({ plane }),
   setPhotos: (jetPhotos: JetPhotoImage[]) => set({ photos: jetPhotos }),
-  setAftn: (aftn) => set({ aftn: aftn }),
+  setAftn: (aftn) => set({ aftn, usualRoute: null }),
   fetchJetPhotos: async (registration: string) => {
     const response = await axiosApi.get<JetPhotosResponse>(`/jet_photos?reg=${encodeURIComponent(registration)}`);
 
@@ -93,6 +97,11 @@ const usePlaneSheet = create<PlaneSheetState>()((set, get) => ({
     if (response.status === 200 && useClickedPlane.getState().plane?.callsign === callsign) {
       get().setAftn(response.data);
     }
+  },
+  fetchUsualRoute: async (callsign: string) => {
+    const { data } = await axiosApi.get<string[]>(`${encodeURIComponent(callsign)}/route`);
+
+    if (useClickedPlane.getState().plane?.callsign === callsign) set({ usualRoute: data });
   },
 }));
 

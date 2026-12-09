@@ -34,6 +34,21 @@ const useMap = create<MapStore>((set, get) => ({
       useBrowserRecommendedResolution: false,
     });
 
+    // A touchpad pinch arrives as ctrl + wheel with small steps, which Cesium ignores. Pass it on as a normal wheel event.
+    mapElement.addEventListener(
+      'wheel',
+      (event) => {
+        if (!event.ctrlKey) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        // At most one click of a mouse wheel, for a real ctrl + wheel
+        const deltaY = Math.max(-100, Math.min(event.deltaY * 10, 100));
+        event.target?.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+      },
+      { capture: true, passive: false }
+    );
+
     set({ map });
   },
 }));

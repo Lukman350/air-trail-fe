@@ -1,12 +1,14 @@
 import { LocateFixed } from 'lucide-react';
 import { Button } from './ui/button';
 import useMap from '@/lib/map/useMap';
+import useClickedPlane from '@/hooks/useClickedPlane';
 import { IndonesiaBound } from '@/lib/map/view';
 
 export default function ButtonLocate() {
   const { map } = useMap();
 
   const locateToCenter = () => {
+    useClickedPlane.getState().setFollowing(false);
     map?.camera.flyTo({ destination: IndonesiaBound });
 
     // map.flyTo([-0.7893, 113.9213], 5.15, {
