@@ -9,6 +9,7 @@ import { Skeleton } from './ui/skeleton';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useAirport from '@/services/useAirport';
 import { getFlightPhase } from '@/utils/flightPhase';
+import { getEmergency } from '@/utils/emergency';
 import FlightCard from './FlightCard';
 
 export default function PlaneSheet() {
@@ -19,6 +20,7 @@ export default function PlaneSheet() {
   const [loading, setLoading] = useState<boolean>(false);
 
   const phase = plane && getFlightPhase(plane, path);
+  const emergency = plane && getEmergency(plane);
 
   const flightLevelToFeet = (flightLevel: number | undefined): number => {
     if (flightLevel == null || isNaN(flightLevel)) return 0;
@@ -128,6 +130,15 @@ export default function PlaneSheet() {
                     <TableRow>
                       <TableCell className="font-medium">Aircraft Registration</TableCell>
                       <TableCell>{plane?.registration || 'N/A'}</TableCell>
+                    </TableRow>
+                  )}
+                  {!plane?.vehicle && (
+                    <TableRow>
+                      <TableCell className="font-medium">Squawk</TableCell>
+                      <TableCell className={emergency ? 'font-semibold text-orange-600' : undefined}>
+                        {plane?.mode3A || 'N/A'}
+                        {emergency && ` (${emergency})`}
+                      </TableCell>
                     </TableRow>
                   )}
                   <TableRow>

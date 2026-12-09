@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import ButtonLocate from '@/components/ButtonLocate';
 import { Button } from '@/components/ui/button';
 import Search from '@/components/Search';
+import EmergencyAlert from '@/components/EmergencyAlert';
 import PlaneSheet from '@/components/PlaneSheet';
 import useAirport from '@/services/useAirport';
 import usePanel from '@/hooks/usePanel';
@@ -26,6 +27,7 @@ function App() {
     <>
       <Map />
       <Search />
+      <EmergencyAlert />
       <ButtonLocate />
       {/* Layer controls */}
       <div className="relative">

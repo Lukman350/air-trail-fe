@@ -3,6 +3,7 @@ import useFilter from '@/hooks/useFilter';
 import type { Cat021 } from '@/services/useCat021';
 import { flightLevelToMeters, toRad } from '@/utils/geo';
 import { getIcons, type AircraftIcon } from '@/utils/icons';
+import { getEmergency } from '@/utils/emergency';
 import { withoutOverlap } from '@/utils/labels';
 import { matchesFilter } from '@/utils/planeFilter';
 import { rotors } from '@/utils/rotors';
@@ -21,6 +22,8 @@ const ROTOR_SPEED = 0.3;
 const YELLOW = Color.fromCssColorString('#fcd34d');
 const CYAN = Color.fromCssColorString('#67e8f9');
 const RED = Color.fromCssColorString('#f87171');
+// Squawking an emergency
+const ORANGE = Color.fromCssColorString('#fb923c');
 
 // From this distance in metres, icons shrink and callsigns are hidden
 const FAR = 1_500_000;
@@ -57,7 +60,7 @@ const planes = createGroup();
 /** Airport vehicles. They are tracked like aircraft, but can be hidden separately. */
 export const vehicleLayer = createGroup();
 
-const aircraft = new Map<string, { billboard: Billboard; rotor?: Billboard; label: Label; group: typeof planes }>();
+const aircraft = new Map<string, { billboard: Billboard; rotor?: Billboard; label: Label; group: typeof planes; emergency?: boolean }>();
 
 let selected: string | undefined;
 let hovered: string | undefined;
@@ -109,7 +112,7 @@ function updateStyle(icaoAddress?: string) {
 
   if (!shapes) return;
 
-  shapes.billboard.color = shapes.label.fillColor = icaoAddress === selected ? RED : shapes.group === vehicleLayer ? CYAN : YELLOW;
+  shapes.billboard.color = shapes.label.fillColor = icaoAddress === selected ? RED : shapes.emergency ? ORANGE : shapes.group === vehicleLayer ? CYAN : YELLOW;
   if (icaoAddress !== selected) shapes.billboard.eyeOffset = shapes.label.eyeOffset = Cartesian3.ZERO;
   shapes.billboard.scale = icaoAddress === hovered ? 1.25 : 1;
   if (shapes.rotor) {
@@ -182,9 +185,16 @@ const aircraftLayer = {
       updateStyle(icaoAddress);
     }
 
+    const emergency = !!getEmergency(data);
+
+    if (shapes.emergency !== emergency) {
+      shapes.emergency = emergency;
+      updateStyle(icaoAddress);
+    }
+
     billboard.position = label.position = position;
     billboard.rotation = -toRad(data.heading ?? 0);
-    label.text = data.callsign?.trim() || 'N/A';
+    label.text = (data.callsign?.trim() || 'N/A') + (emergency ? ` ${data.mode3A}` : '');
 
     const nearOnly = data.onGround && icaoAddress !== selected;
     // Cesium's types do not allow undefined, which means no limit
@@ -192,7 +202,7 @@ const aircraftLayer = {
     label.distanceDisplayCondition = nearOnly ? GROUND_DISTANCE : LABEL_DISTANCE;
 
     // This runs for every frame, so a new filter applies at once. arrange shows the label.
-    billboard.show = icaoAddress === selected || matchesFilter(data, useFilter.getState());
+    billboard.show = icaoAddress === selected || emergency || matchesFilter(data, useFilter.getState());
 
     if (icaoAddress === selected) {
       pathLayer.moveTail(data, position, altitude);
@@ -245,7 +255,7 @@ const aircraftLayer = {
     const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, camera.positionWC);
     const labels = [];
 
-    for (const [icaoAddress, { billboard, rotor, label, group }] of aircraft) {
+    for (const [icaoAddress, { billboard, rotor, label, group, emergency }] of aircraft) {
       const isSelected = icaoAddress === selected;
 
       // Cesium's types do not allow undefined, which means the same size at any distance
@@ -267,8 +277,8 @@ const aircraftLayer = {
 
       labels.push({
         label,
-        // The selected aircraft first, then the hovered one, then the nearest
-        order: isSelected ? -2 : icaoAddress === hovered ? -1 : distance,
+        // The selected aircraft first, then the hovered one, emergencies, and the nearest
+        order: isSelected ? -3 : icaoAddress === hovered ? -2 : emergency ? -1 : distance,
         x: point.x,
         y: point.y + label.pixelOffset.y - LABEL_HEIGHT / 2,
         width: label.text.length * CHARACTER_WIDTH + 6,

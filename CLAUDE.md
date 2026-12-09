@@ -49,6 +49,8 @@ bun run build    # tsc -b && vite build
 
 `vehicle` tracks are airport vehicles. They go through the same flow as aircraft, but `aircraftLayer.ts` draws them in `vehicleLayer`, in cyan with `vehicle.svg`. `onGround` tracks only show when the camera is within 60 km, unless selected.
 
+`mode3A` is the squawk, and many reports leave it out, so `updateAircrafts` keeps the last one. 7500, 7600 and 7700 (`utils/emergency.ts`) draw the aircraft orange with the squawk in its label, keep it visible through any filter, and list it in `EmergencyAlert` at the top of the map.
+
 **Ground animation is switched off** (`animateGround: false` in `useCat021.ts`): `onGround` tracks jump to each new position, without delay. The rest of this section is about the animation when it is on.
 
 On the ground, prediction looks wrong: things stop and turn, positions jump by 11 to 24 m, and the radar's heading is useless at low speed. So the interpolator draws slow ground radar tracks 8 s late (`GROUND_DELAY`), along positions it already knows, and takes the heading from that movement. The delay grows while landing, and disappears during the takeoff run. `getDelay` keeps the flight path from running ahead of the aircraft. The delay needs the backend's one-second ground batches. An aircraft that is pushed back therefore shows its nose in the direction it moves.

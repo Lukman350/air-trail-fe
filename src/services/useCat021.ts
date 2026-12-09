@@ -31,6 +31,8 @@ export interface Cat021 {
   systemTrackID: string;
   timeOfMessage: number;
   flightLevel: number;
+  /** Squawk, such as "7700". Not in every report. */
+  mode3A?: string | null;
   callsign: string;
   icaoAddress: string;
   speed: number;
@@ -74,6 +76,8 @@ const useCat021 = create<Cat021State>()((set, get) => ({
       // ignore duplicates or outdated data
       if (prev && new Date(data.updateTimestamp) <= new Date(prev.updateTimestamp)) continue;
 
+      // Many reports leave the squawk out, and an emergency must not blink
+      data.mode3A ??= prev?.mode3A;
       next[data.icaoAddress] = { cache: prev, current: data };
       interpolator?.updateAircraft(data.icaoAddress, data);
 
