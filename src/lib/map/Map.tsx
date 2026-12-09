@@ -7,6 +7,7 @@ import { panTo } from './view';
 import aircraftLayer from './layer/aircraftLayer';
 import airportLayer, { getAirportPosition } from './layer/airportLayer';
 import pathLayer from './layer/pathLayer';
+import routeLayer from './layer/routeLayer';
 import AirportBalloon from '@/components/AirportBalloon';
 import useCat021 from '@/services/useCat021';
 import { selectPlane } from '@/services/selectPlane';
@@ -28,7 +29,7 @@ export default function Map() {
 
     const { scene } = map;
 
-    for (const primitive of [...pathLayer.primitives, ...airportLayer.primitives, ...aircraftLayer.primitives]) {
+    for (const primitive of [...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...aircraftLayer.primitives]) {
       if (!scene.primitives.contains(primitive)) scene.primitives.add(primitive);
     }
 

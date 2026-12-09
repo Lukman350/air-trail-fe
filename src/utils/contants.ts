@@ -1,7 +1,8 @@
 import FilterPanel from '@/components/FilterPanel';
 import LayerControls from '@/components/LayerControls';
+import PlaybackPanel from '@/components/PlaybackPanel';
 import type { IPanel } from '@/hooks/usePanel';
-import { Filter, Layers } from 'lucide-react';
+import { Filter, History, Layers } from 'lucide-react';
 
 export const SVG_CACHE = new Map<string, string>();
 export const PANEL_LIST: IPanel[] = [
@@ -18,5 +19,12 @@ export const PANEL_LIST: IPanel[] = [
     opened: false,
     children: FilterPanel,
     icon: Filter,
+  },
+  {
+    id: 3,
+    title: 'Playback',
+    opened: false,
+    children: PlaybackPanel,
+    icon: History,
   },
 ];

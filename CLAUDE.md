@@ -51,6 +51,12 @@ bun run build    # tsc -b && vite build
 
 `mode3A` is the squawk, and many reports leave it out, so `updateAircrafts` keeps the last one. 7500, 7600 and 7700 (`utils/emergency.ts`) draw the aircraft orange with the squawk in its label, keep it visible through any filter, and list it in `EmergencyAlert` at the top of the map.
 
+`FlightCard` draws the flight plan's route as a dashed line (`routeLayer`): the departure, the route's waypoints and coordinates that `/waypoints` knows (`utils/flightRoute.ts`), and the destination. Airways, procedures and unknown points are skipped, so the line goes straight past foreign waypoints. Each point has a dot and its name from the plan; the ends carry the airports' ICAO codes.
+
+## Playback
+
+The Playback panel replays `track_points` between two times, and stops at the second (`GET /playback?from=&to=&icao=`, at most 15 minutes per request). "Flight number" finds a callsign's flights of the last 7 days (`GET /flights`); choosing one plays back only that aircraft over the flight's times, and an empty field plays back all aircraft. The "Playback this flight" button in `PlaneSheet` (`pickFlight`) fills in and searches the callsign, and chooses that aircraft's newest flight. `usePlayback` also filters by `icao` itself, because an older backend ignores it. `usePlayback` disconnects the live stream, loads 10-minute chunks ahead of the clock, and draws every aircraft each frame with `positionAt` (`utils/playback.ts`), which interpolates between the stored points and hides an aircraft after a gap of more than 2 minutes. Once a second it fills `useCat021.aircrafts`, so search, filter, the sheet and map clicks work as live, and gives `flightPath` the selected aircraft's points up to the clock (`setPlaybackPath`; `/tracks` is not loaded meanwhile). Its `asterixType` is `History`. The slider seeks (`seek`): inside the loaded chunks it only moves the clock; outside them it loads again from there, 300 ms after the slider stops. "Back to live" reconnects. The sheet computes progress, arrival and phase at the playback clock (`timeOf` in `utils/flightTimes.ts`), but its flight plan is today's. "Playback this flight" is hidden during playback, where the panel chooses.
+
 **Ground animation is switched off** (`animateGround: false` in `useCat021.ts`): `onGround` tracks jump to each new position, without delay. The rest of this section is about the animation when it is on.
 
 On the ground, prediction looks wrong: things stop and turn, positions jump by 11 to 24 m, and the radar's heading is useless at low speed. So the interpolator draws slow ground radar tracks 8 s late (`GROUND_DELAY`), along positions it already knows, and takes the heading from that movement. The delay grows while landing, and disappears during the takeoff run. `getDelay` keeps the flight path from running ahead of the aircraft. The delay needs the backend's one-second ground batches. An aircraft that is pushed back therefore shows its nose in the direction it moves.
@@ -74,7 +80,7 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 
 ## Unused code
 
-`useWaypoint` fetches `/waypoints`, but nothing draws them yet.
+`useWaypoint` fetches `/waypoints` for the route line, but nothing draws the waypoints themselves.
 
 ## Known problems
 

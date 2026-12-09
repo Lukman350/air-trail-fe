@@ -11,6 +11,8 @@ export type PathPoint = [number, number, number, number];
 // The path of the clicked aircraft, oldest point first
 let selected: string | undefined;
 let points: PathPoint[] = [];
+// During playback the path comes from the playback, not from /tracks
+let playback = false;
 
 const lastTime = (list: PathPoint[]) => list.at(-1)?.[3] ?? 0;
 
@@ -24,7 +26,7 @@ function setPoints(next: PathPoint[]) {
 export async function loadPath() {
   const icaoAddress = selected;
 
-  if (!icaoAddress) return;
+  if (!icaoAddress || playback) return;
 
   try {
     const { data } = await axiosApi.get<PathPoint[]>('/tracks', { params: { icao: icaoAddress } });
@@ -41,6 +43,13 @@ export async function loadPath() {
   } catch (err) {
     console.warn('Failed to load flight path', err);
   }
+}
+
+/** Shows a path from the playback, or with null goes back to the live path. */
+export function setPlaybackPath(next: PathPoint[] | null) {
+  playback = !!next;
+  setPoints(next ?? []);
+  if (!next) loadPath();
 }
 
 /** Extends the path. The backend decides which reports become path points. */

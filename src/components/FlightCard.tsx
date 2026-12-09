@@ -1,11 +1,15 @@
 import { Plane, PlaneLanding, PlaneTakeoff, TowerControl, type LucideIcon } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
 import useClickedPlane from '@/hooks/useClickedPlane';
+import useWaypoint from '@/hooks/useWaypoint';
+import routeLayer from '@/lib/map/layer/routeLayer';
+import { indexWaypoints, routePoints } from '@/utils/flightRoute';
 import usePlaneSheet from '@/hooks/usePlaneSheet';
 import useAirport from '@/services/useAirport';
 import type { Cat021 } from '@/services/useCat021';
 import type { FlightPhase } from '@/utils/flightPhase';
 import { findLeg, getFlightProgress, type LatLon } from '@/utils/flightProgress';
-import { formatDuration, formatPlan, formatTimeZone, getDelay, getFlightTimes } from '@/utils/flightTimes';
+import { formatDuration, formatPlan, formatTimeZone, getDelay, getFlightTimes, timeOf } from '@/utils/flightTimes';
 
 const phaseIcons: Record<FlightPhase, LucideIcon> = {
   'On ground': TowerControl,
@@ -68,8 +72,24 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
   const from = getPosition(departure);
   const to = getPosition(destination);
   const progress = from && to && getFlightProgress(from, to, position);
-  const times = getFlightTimes(plane, path, plan, progress);
+  const now = timeOf(plane);
+  const times = getFlightTimes(plane, path, plan, progress, now);
   const PhaseIcon = phaseIcons[phase];
+
+  const waypoints = useWaypoint((state) => state.waypoints);
+  const waypointIndex = useMemo(() => indexWaypoints(waypoints), [waypoints]);
+  // As text, so the line is only drawn again when a point changes
+  const routeKey = JSON.stringify(from && to ? routePoints(plan?.route ?? '', waypointIndex, [...from, departure ?? ''], [...to, destination ?? '']) : []);
+
+  useEffect(() => {
+    const { waypoints, fetchWaypoints } = useWaypoint.getState();
+    if (plan?.route.trim() && !waypoints.length) fetchWaypoints().catch((err) => console.warn('Failed to fetch waypoints', err));
+  }, [plan?.route]);
+
+  useEffect(() => {
+    routeLayer.set(JSON.parse(routeKey));
+    return () => routeLayer.set([]);
+  }, [routeKey]);
 
   const getAirport = (code: string | undefined, planName?: string) => {
     const [, , iata, city, timeZone] = worldAirports?.[code ?? ''] ?? [];
@@ -89,7 +109,7 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
             <h2 className="text-3xl font-semibold tracking-tight text-foreground">{code}</h2>
             <p className="font-semibold uppercase text-foreground">{city}</p>
             {name && name !== city && <p className="text-[11px]">{name}</p>}
-            {timeZone && <p className="text-[11px]">{formatTimeZone(timeZone)}</p>}
+            {timeZone && <p className="text-[11px]">{formatTimeZone(timeZone, now)}</p>}
           </div>
         ))}
         <div className="absolute left-1/2 top-1 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-background text-amber-500">
@@ -115,10 +135,10 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
           </div>
           <div className="flex justify-between">
             <span>
-              {Math.round(progress.flown)} km{times.departure && `, ${formatDuration(Date.now() - times.departure)} ago`}
+              {Math.round(progress.flown)} km{times.departure && `, ${formatDuration(now - times.departure)} ago`}
             </span>
             <span>
-              {Math.round(progress.left)} km{times.arrival && !times.hasLanded && `, in ${formatDuration(times.arrival - Date.now())}`}
+              {Math.round(progress.left)} km{times.arrival && !times.hasLanded && `, in ${formatDuration(times.arrival - now)}`}
             </span>
           </div>
         </>

@@ -27,6 +27,9 @@ function getTimeLeft({ speed, flightLevel }: Cat021, { flown, left }: FlightProg
   return (left / (cruiseSpeed * 1.852)) * HOUR + approach + climb;
 }
 
+/** When the plane's data is from: the playback time in playback, otherwise now. */
+export const timeOf = (plane: Cat021) => (plane.asterixType === 'History' ? new Date(plane.updateTimestamp).getTime() : Date.now());
+
 /** Aftn must be the plan of this flight. All times are in ms. */
 export function getFlightTimes(plane: Cat021, path: PathPoint[], aftn: AftnResponse | null, progress?: FlightProgress, now = Date.now()): FlightTimes {
   let scheduledDeparture = parseTime(aftn?.schedule_departure_utc);

@@ -1,7 +1,7 @@
 import usePlaneSheet from '@/hooks/usePlaneSheet';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
 import { Table, TableCaption, TableRow, TableBody, TableCell } from './ui/table';
-import { Crosshair } from 'lucide-react';
+import { Crosshair, History } from 'lucide-react';
 import { Button } from './ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
 import { useEffect, useState } from 'react';
@@ -9,8 +9,11 @@ import { Skeleton } from './ui/skeleton';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useAirport from '@/services/useAirport';
 import { getFlightPhase } from '@/utils/flightPhase';
+import { timeOf } from '@/utils/flightTimes';
 import { getEmergency } from '@/utils/emergency';
 import FlightCard from './FlightCard';
+import usePanel from '@/hooks/usePanel';
+import usePlayback from '@/services/usePlayback';
 
 export default function PlaneSheet() {
   const planeSheet = usePlaneSheet();
@@ -19,8 +22,20 @@ export default function PlaneSheet() {
   const { worldAirports, fetchWorldAirports } = useAirport();
   const [loading, setLoading] = useState<boolean>(false);
 
-  const phase = plane && getFlightPhase(plane, path);
+  const phase = plane && getFlightPhase(plane, path, timeOf(plane));
+  // In playback the panel chooses what is played
+  const playbackActive = usePlayback((state) => state.active);
   const emergency = plane && getEmergency(plane);
+
+  const openPlayback = () => {
+    if (!plane) return;
+    usePlayback.getState().pickFlight(plane);
+    const { panels, togglePanel } = usePanel.getState();
+    const panel = panels.find(({ title }) => title === 'Playback');
+    if (panel && !panel.opened) togglePanel(panel);
+    // On a phone the sheet covers the panel
+    if (!matchMedia('(min-width: 640px)').matches) planeSheet.closeSheet();
+  };
 
   const flightLevelToFeet = (flightLevel: number | undefined): number => {
     if (flightLevel == null || isNaN(flightLevel)) return 0;
@@ -117,6 +132,11 @@ export default function PlaneSheet() {
                     )}
                   </Carousel>
                   {plane && phase && <FlightCard plane={plane} phase={phase} />}
+                  {plane && !plane.vehicle && !playbackActive && (
+                    <Button variant="outline" size="sm" className="mt-3 w-full cursor-pointer" onClick={openPlayback}>
+                      <History /> Playback this flight
+                    </Button>
+                  )}
                 </>
               )}
               <Table>
