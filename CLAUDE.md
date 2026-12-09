@@ -19,7 +19,7 @@ bun run build    # tsc -b && vite build
 
 - Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, in `tests/`). Tested code must not import the map, which needs a browser; that is why `utils/geo.ts` is separate from `helper.ts`, and `planeFilter.ts` from the components.
 - Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
-- Lint has no errors and one known warning, in the unused `PlaneMarker.tsx`.
+- Lint has no errors and no warnings.
 - `vite.config.ts` puts Cesium in its own chunk, so browsers keep it cached when only the app changes, and copies its workers and textures to `/cesium/`.
 - Cesium is free (Apache 2.0). The app uses no Cesium ion service or token: keep setting `baseLayer`, because Cesium's default imagery needs one.
 
@@ -40,21 +40,24 @@ bun run build    # tsc -b && vite build
 
 1. `useCat021.connect()` opens `/ws/cat021-track` and reconnects every 5 s.
 2. Each message is an array with all live aircraft (a single object also works). `updateAircrafts` applies it in one store update, by `icaoAddress` as `{ current, cache }`, where `cache` is the previous position, and ignores older timestamps. `{ delete: true }` removes an aircraft.
-3. `Cat021Interpolator` predicts every aircraft's position 30 times a second (every update redraws the whole map) from its last reported speed and heading, and writes to `aircraftLayer`. When a new report differs from the drawn position, the difference fades out over 8 s instead of jumping. It relies on `positionAgeMs` from the backend. It is the only animator. An aircraft is removed after 30 s without updates, or once its position is 2 minutes old; below 3,000 ft already at 20 s, because then it landed (same limits as `maxAge` in the backend). `onGround` tracks, from Soekarno-Hatta's ground radar, also stay 2 minutes.
-4. `aircraftLayer` draws the icon from `VITE_API_URL/aircraft/{icon}.svg`. `getIcons` maps the type code: first its own cases, then `similarIcons.ts`, then A320. An unknown type also shows as A320; fix that in the backend's `aircrafts_data`.
+3. `Cat021Interpolator` predicts every aircraft's position 30 times a second (every update redraws the whole map) from its last reported speed, heading and turn rate (upstream sends none, so it comes from the last two headings), and writes to `aircraftLayer`. When a new report differs from what is drawn, the difference fades out instead of jumping: over 8 s for the position, 3 s for the heading. It relies on `positionAgeMs` from the backend. It is the only animator. An aircraft is removed after 30 s without updates, or once its position is 2 minutes old; below 3,000 ft already at 20 s, because then it landed (same limits as `maxAge` in the backend). `onGround` tracks, from Soekarno-Hatta's ground radar, also stay 2 minutes.
+4. `aircraftLayer` draws the icon from `VITE_API_URL/aircraft/{icon}.svg`. `getIcons` maps the type code: first its own cases, then `similarIcons.ts`, then A320. An unknown type also shows as A320; fix that in the backend's `aircrafts_data`. Before each render, `aircraftLayer.arrange` hides callsigns that would cover a nearer one (`withoutOverlap` in `utils/labels.ts`), and below about 300 km camera height shrinks and fades aircraft from five times the camera height, for tilted views. So a label's `show` is set there, not in `put`.
 5. `selectPlane` selects an aircraft, from a map click, `Search` or a link: it sets `useClickedPlane`, pans the map and opens `PlaneSheet`, which loads photos and AFTN data. `FlightCard` in it looks like Flightradar24: route, times, progress and flight plan. Without AFTN data it shows the callsign's usual route (`GET /:callsign/route`), but only the part that fits the position and heading (`findLeg`). The flight phase (take-off, cruise, landing) comes from the altitudes in the flight path (`utils/flightPhase.ts`), because upstream sends no vertical speed; "On ground" is only known at Soekarno-Hatta. Progress and arrival estimate use distances (`utils/flightProgress.ts`, `flightTimes.ts`), because upstream's `etaProgress` is often 0 or wrong. `public/assets/data/airports.json` has the position, IATA code, city and time zone of airports worldwide, made from VRS standing data (CC0), time zones of mwgg/Airports (MIT) and our own `/airports`.
-6. `services/flightPath.ts` draws the path of the clicked aircraft only: history from `GET /tracks?icao=`, then live reports that carry `pathTimeMs`. `pathLayer.moveTail` draws the last piece, from the newest path point to the moving aircraft. Colours follow the altitude like Flightradar24 (`altitudeColor` in `geo.ts`).
+6. `services/flightPath.ts` draws the path of the clicked aircraft only: history from `GET /tracks?icao=`, then live reports that carry `pathTimeMs`. `pathLayer.moveTail` draws the last piece, from the newest path point to the moving aircraft. Points still ahead of the drawn aircraft wait (`countPassed`), and an eye offset keeps the selected icon above the line. Colours follow the altitude like Flightradar24 (`altitudeColor` in `geo.ts`).
 
 ## Ground traffic
 
 `vehicle` tracks are airport vehicles. They go through the same flow as aircraft, but `aircraftLayer.ts` draws them in `vehicleLayer`, in cyan with `vehicle.svg`. `onGround` tracks only show when the camera is within 60 km, unless selected.
+
+**Ground animation is switched off** (`animateGround: false` in `useCat021.ts`): `onGround` tracks jump to each new position, without delay. The rest of this section is about the animation when it is on.
 
 On the ground, prediction looks wrong: things stop and turn, positions jump by 11 to 24 m, and the radar's heading is useless at low speed. So the interpolator draws slow ground radar tracks 8 s late (`GROUND_DELAY`), along positions it already knows, and takes the heading from that movement. The delay grows while landing, and disappears during the takeoff run. `getDelay` keeps the flight path from running ahead of the aircraft. The delay needs the backend's one-second ground batches. An aircraft that is pushed back therefore shows its nose in the direction it moves.
 
 ## Search, filter, follow and links
 
 - `Search` matches callsign, registration and type of live aircraft. `?flight=GIA564` (callsign, registration or ICAO address) fills the search box and selects the aircraft once it is live. `selectPlane.ts` keeps the address bar in sync with the selection.
-- `FilterPanel` writes to `useFilter`; `aircraftLayer.put` applies it. The selected aircraft always stays visible. Airline means the first three letters of a callsign like GIA564. A new helicopter icon must also go in `helicopterIcons` in `planeFilter.ts`.
+- `FilterPanel` writes to `useFilter`; `aircraftLayer.put` applies it. The selected aircraft always stays visible. Airline means the first three letters of a callsign like GIA564. A new helicopter icon must also go in `rotors.ts`, which the filter uses too.
+- Helicopters are two billboards: the body from `public/assets/icons/helicopters/` (the backend's icon without blades, centred on the rotor) and a rotor that `aircraftLayer` draws and spins, except on the ground. The H47 has two rotors and keeps its still icon.
 - `following` in `useClickedPlane` ties the camera to the selected aircraft (`follow` in `view.ts`). Dragging then turns around the aircraft. Call `setFollowing(false)` before moving the camera elsewhere.
 
 ## Working with the map
@@ -69,7 +72,7 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 
 ## Unused code
 
-Left over from Leaflet and not used by the running app: `PlaneMarker`, `MapEvents`, `ZoomLevel`, `create_svg`, `events`, `useLayer`, `useWaypoint`. Do not extend them. Route lines for the selected aircraft exist only in `PlaneMarker`.
+`useWaypoint` fetches `/waypoints`, but nothing draws them yet.
 
 ## Known problems
 

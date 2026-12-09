@@ -43,7 +43,6 @@ export interface AftnResponse {
   call_sign: string;
   aircraft_type: string;
   departure_time: string;
-  destination_time: string;
   schedule_departure_utc: string;
   schedule_destination_utc: string;
   actual_departure_utc: string;

@@ -26,6 +26,22 @@ export const distance = (lat1: number, lon1: number, lat2: number, lon2: number)
 /** Direction in degrees from north. Only for short distances. */
 export const bearing = (lat1: number, lon1: number, lat2: number, lon2: number) => (toDeg(Math.atan2((lon2 - lon1) * Math.cos(toRad(lat1)), lat2 - lat1)) + 360) % 360;
 
+/**
+ * How many path points the aircraft has passed. Points are [longitude, latitude, ...], oldest first.
+ * The aircraft is drawn smoothly, so the newest reported positions can be a bit ahead of it.
+ */
+export function countPassed(points: number[][], { latitude, longitude, heading, onGround }: { latitude: number; longitude: number; heading: number; onGround?: boolean }) {
+  // Not further, because a parked aircraft may point at the path it came from
+  const maxDistance = onGround ? 50 : 1000;
+  const isAhead = ([lon, lat]: number[]) =>
+    distance(latitude, longitude, lat, lon) < maxDistance && Math.cos(toRad(bearing(latitude, longitude, lat, lon) - heading)) > 0;
+  let count = points.length;
+
+  while (count > 0 && isAhead(points[count - 1])) count--;
+
+  return count;
+}
+
 // Metres and the colour there: yellow, green, light blue, blue, purple, red
 const ALTITUDE_COLORS: [number, number[]][] = [
   [0, [255, 255, 0]],

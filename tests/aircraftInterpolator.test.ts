@@ -14,10 +14,10 @@ globalThis.cancelAnimationFrame = () => {};
 const report = (longitude: number, positionTimeMs: number, heading = 90) =>
   ({ latitude: 0, longitude, heading, speed: 360, flightLevel: 300, positionTimeMs }) as Cat021;
 
-function setup() {
+function setup(config?: ConstructorParameters<typeof Cat021Interpolator>[0]) {
   const drawn: Partial<Cat021> = {};
   const gone: string[] = [];
-  const interpolator = new Cat021Interpolator();
+  const interpolator = new Cat021Interpolator(config);
   interpolator.start((_, data) => Object.assign(drawn, data), (id) => gone.push(id));
   const at = (ms: number) => {
     setSystemTime(new Date(ms));
@@ -49,7 +49,8 @@ test('glides to a corrected position and turns the short way', () => {
   const before = at(T + 10_000).longitude!;
   interpolator.updateAircraft('a', { ...report(100.02, T + 10_000, 10), speed: 0 });
   expect(at(T + 10_000).longitude).toBeCloseTo(before, 6);
-  expect(at(T + 14_000).heading).toBeCloseTo(0, 3);
+  // Halfway the 20 degrees, plus 1.5 s of a turn of 2 degrees a second
+  expect(at(T + 11_500).heading).toBeCloseTo(3, 3);
   expect(at(T + 18_000).longitude).toBeCloseTo(100.02, 6);
 });
 
@@ -132,4 +133,48 @@ test('a departing aircraft is no longer drawn late once it is fast', () => {
     interpolator.updateAircraft('a', { ...groundReport(0, 100 + (i + 1) * 0.002, T + (i + 1) * 6000), speed, onGround: speed < 50 });
   });
   expect(interpolator.getDelay('a')).toBe(0);
+});
+
+test('without ground animation, ground traffic only moves when a report comes in', () => {
+  const { interpolator, at } = setup({ animateGround: false });
+  at(T);
+  interpolator.updateAircraft('a', groundReport(0, 100, T));
+  expect(at(T + 5_000).longitude).toBe(100);
+  interpolator.updateAircraft('a', groundReport(0, 100.001, T + 6_000));
+  // At once, apart from the 15 m rope
+  const moved = at(T + 6_000);
+  expect(moved.longitude).toBeCloseTo(100.001 - 0.000135, 5);
+  expect(moved.heading).toBeCloseTo(90, 3);
+  const { longitude } = moved;
+  expect(at(T + 11_000).longitude).toBe(longitude!);
+  expect(interpolator.getDelay('a')).toBe(0);
+});
+
+test('keeps turning between reports, and then flies straight', () => {
+  const { interpolator, at } = setup();
+  at(T);
+  interpolator.updateAircraft('a', report(100, T, 90));
+  at(T + 5_000);
+  // 3 degrees a second to the left
+  interpolator.updateAircraft('a', report(100.008, T + 5_000, 75));
+  expect(at(T + 10_000).heading).toBeCloseTo(60, 3);
+  expect(at(T + 30_000).heading).toBeCloseTo(39, 3);
+  const { latitude, longitude } = at(T + 30_000);
+  const next = { ...at(T + 31_000) };
+  // Moves where it points
+  expect((Math.atan2(next.longitude! - longitude!, next.latitude! - latitude!) * 180) / Math.PI).toBeCloseTo(39, 1);
+});
+
+test('a standing aircraft takes the heading the backend remembers', () => {
+  const { interpolator, at } = setup({ animateGround: false });
+  const standing = (heading: number | null, positionTimeMs: number) =>
+    ({ latitude: -6.141, longitude: 106.643, heading, speed: 1, flightLevel: 0, onGround: true, asterixType: 'Cat062', positionTimeMs }) as Cat021;
+  at(T);
+  interpolator.updateAircraft('a', standing(0, T));
+  expect(at(T + 1000).heading).toBe(0);
+  interpolator.updateAircraft('a', standing(153, T + 6000));
+  expect(at(T + 7000).heading).toBe(153);
+  // Unknown to the backend
+  interpolator.updateAircraft('a', standing(null, T + 12000));
+  expect(at(T + 13000).heading).toBe(153);
 });

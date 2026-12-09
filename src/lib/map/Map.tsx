@@ -58,7 +58,12 @@ export default function Map() {
       }
     }, ScreenSpaceEventType.LEFT_CLICK);
 
-    return () => handler.destroy();
+    const removeArrange = scene.preRender.addEventListener(aircraftLayer.arrange);
+
+    return () => {
+      handler.destroy();
+      removeArrange();
+    };
   }, [map]);
 
   useEffect(() => {

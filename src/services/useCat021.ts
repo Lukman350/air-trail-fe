@@ -166,7 +166,7 @@ const useCat021 = create<Cat021State>()((set, get) => ({
     }
 
     // Create new interpolator
-    const newInterpolator = new Cat021Interpolator();
+    const newInterpolator = new Cat021Interpolator({ animateGround: false });
 
     // After a reconnect, aircraft that are gone must time out too
     for (const [icaoAddress, { current }] of Object.entries(get().aircrafts)) {

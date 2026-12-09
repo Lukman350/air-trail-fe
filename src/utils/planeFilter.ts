@@ -1,6 +1,7 @@
 // No map imports here, so tests can run without a browser
 import type { Cat021 } from '@/services/useCat021';
-import { getIcons, type AircraftIcon } from './icons';
+import { getIcons } from './icons';
+import { rotors } from './rotors';
 
 export const HELICOPTERS = 'HELICOPTERS';
 
@@ -14,10 +15,8 @@ export interface PlaneFilter {
   maxAltitude: string;
 }
 
-const helicopterIcons = new Set<AircraftIcon>([
-  ...(['a139', 'a149', 'a169', 'a189', 'as32', 'as50', 'b06', 'b105', 'b407', 'ec45'] as const),
-  ...(['eh10', 'g2ca', 'h160', 'h47', 'h60', 'h64', 'r22', 'r44', 'r66', 's92'] as const),
-]);
+// The H47 has two rotors, so its icon does not move
+const helicopterIcons = new Set<string>(['h47', ...Object.keys(rotors)]);
 
 // A vehicle can be called OPS01
 export const getAirline = ({ callsign, vehicle }: Cat021) => (vehicle ? undefined : callsign?.match(/^([A-Z]{3})\d/)?.[1]);
