@@ -69,6 +69,8 @@ const DELAY_RATE = 0.5;
 const SMOOTHING = 2000;
 // Metres in twice that time. Below it, the heading stays as it is.
 const MIN_MOVE = 3;
+// Knots. Slower than this, the heading from the backend is the last one it saw while moving.
+const MIN_HEADING_SPEED = 3;
 // Ground positions jump around by 11 to 24 m, also when parked. The drawn position follows as if
 // pulled by a rope of this many metres, so small jumps do not move it.
 const ROPE_LENGTH = 15;
@@ -100,6 +102,9 @@ function getTurnRate(report: Cat021, time: number, previous?: AircraftState) {
 
   return seconds > 20 || Math.abs(rate) > MAX_AIR_TURN_RATE ? 0 : rate;
 }
+
+/** Moving, the drawn heading follows the movement. Standing, it is the backend's, which remembers more. */
+const getGroundHeading = ({ speed, heading }: Cat021, drawn?: number) => (heading != null && (drawn === undefined || speed < MIN_HEADING_SPEED) ? heading : (drawn ?? 0));
 
 function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat021, time: number) {
   const last = trail.at(-1);
@@ -156,7 +161,7 @@ export class Cat021Interpolator {
         (report.flightLevel ?? 0) < 5 &&
         (!!report.vehicle || report.speed < MAX_DELAYED_SPEED || (!!previous && (report.speed < previous.report.speed || (report.speed === previous.report.speed && previous.isDelayed)))),
       delay: previous ? this.delayAt(previous, now) : report.onGround ? GROUND_DELAY : 0,
-      groundHeading: report.onGround ? (previous?.groundHeading ?? (previous ? this.positionAt(previous, now).heading : (report.heading ?? 0))) : undefined,
+      groundHeading: report.onGround ? getGroundHeading(report, previous && (previous.groundHeading ?? this.positionAt(previous, now).heading)) : undefined,
     };
 
     if (previous) {

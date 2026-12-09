@@ -164,3 +164,17 @@ test('keeps turning between reports, and then flies straight', () => {
   // Moves where it points
   expect((Math.atan2(next.longitude! - longitude!, next.latitude! - latitude!) * 180) / Math.PI).toBeCloseTo(39, 1);
 });
+
+test('a standing aircraft takes the heading the backend remembers', () => {
+  const { interpolator, at } = setup({ animateGround: false });
+  const standing = (heading: number | null, positionTimeMs: number) =>
+    ({ latitude: -6.141, longitude: 106.643, heading, speed: 1, flightLevel: 0, onGround: true, asterixType: 'Cat062', positionTimeMs }) as Cat021;
+  at(T);
+  interpolator.updateAircraft('a', standing(0, T));
+  expect(at(T + 1000).heading).toBe(0);
+  interpolator.updateAircraft('a', standing(153, T + 6000));
+  expect(at(T + 7000).heading).toBe(153);
+  // Unknown to the backend
+  interpolator.updateAircraft('a', standing(null, T + 12000));
+  expect(at(T + 13000).heading).toBe(153);
+});
