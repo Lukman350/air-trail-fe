@@ -1,58 +1,54 @@
-import { MapContainer, Marker, Popup, ScaleControl, TileLayer } from 'react-leaflet';
 import useCat021 from '@/services/useCat021';
-import { useEffect, useMemo } from 'react';
-import PlaneMarker from '@/components/PlaneMarker';
+import { useEffect } from 'react';
 import ButtonLocate from '@/components/ButtonLocate';
 import { Button } from '@/components/ui/button';
 import PlaneSheet from '@/components/PlaneSheet';
-import useBBox from '@/hooks/useBBox';
 import useAirport from '@/services/useAirport';
 import usePanel from '@/hooks/usePanel';
 import Panel from '@/components/Panel';
-import useLayer from '@/hooks/useLayer';
-import useWaypoint from './hooks/useWaypoint';
-import MapEvents from '@/components/MapEvents';
+import Map from './lib/map/Map';
 
 function App() {
-  const cat021 = useCat021();
-  const bbox = useBBox((state) => state.bbox);
-  const layerControl = useLayer();
-  const { airports: airportData, fetchAirport } = useAirport();
-  const { fetchWaypoints } = useWaypoint();
+  const connect = useCat021((state) => state.connect);
+  // const bbox = useBBox((state) => state.bbox);
+  // const layerControl = useLayer();
+  const { fetchAirport } = useAirport();
   const { panels, togglePanel } = usePanel();
 
   useEffect(() => {
-    if (!cat021.ws) cat021.connect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    connect();
+  }, [connect]);
 
   useEffect(() => {
     fetchAirport();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchAirport]);
 
-  useEffect(() => {
-    fetchWaypoints();
-  }, [fetchWaypoints]);
+  // useEffect(() => {
+  //   const { bbox } = useBBox.getState();
+  //   const { cleanupOutsideBBox, ws } = useCat021.getState();
 
-  useEffect(() => {
-    if (bbox !== null && cat021.ws) cat021.ws?.send(bbox);
-  }, [bbox, cat021.ws]);
+  //   if (bbox) {
+  //     cleanupOutsideBBox(bbox);
+  //     ws?.send(bbox); // notify backend of new area
+  //   }
+  // }, [useBBox((s) => s.bbox)]);
 
-  const aircrafts = useMemo(() => {
-    if (!cat021.aircrafts || !bbox) return cat021.aircrafts;
+  // const aircrafts = useMemo(() => {
+  //   if (!cat021.aircrafts) return [];
 
-    return Object.values(cat021.aircrafts).filter(({ current }) => {
-      const [lon, lat] = current.coordinates;
-      return lat >= bbox.minLat && lat <= bbox.maxLat && lon >= bbox.minLon && lon <= bbox.maxLon;
-    });
-  }, [cat021.aircrafts, bbox]);
+  //   const allAircrafts = Object.values(cat021.aircrafts);
+  //   if (!bbox) return allAircrafts;
 
-  const airports = useMemo(() => airportData, [airportData]);
+  //   return allAircrafts.filter(({ current }) => {
+  //     return current.latitude >= bbox.minLat && current.latitude <= bbox.maxLat && current.longitude >= bbox.minLon && current.longitude <= bbox.maxLon;
+  //   });
+  // }, [cat021.aircrafts, bbox]);
 
   return (
     <>
-      <MapContainer
+      <Map />
+      <ButtonLocate />
+      {/* <MapContainer
         center={[-0.7893, 113.9213]}
         minZoom={2}
         zoom={5.15}
@@ -94,7 +90,7 @@ function App() {
             </Marker>
           ))}
         <ButtonLocate />
-      </MapContainer>
+      </MapContainer> */}
       {/* Layer controls */}
       <div className="relative">
         <div className="absolute left-4 bottom-6 shadow-lg z-[1000]">
