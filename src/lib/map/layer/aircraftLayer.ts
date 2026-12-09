@@ -3,10 +3,11 @@ import useFilter from '@/hooks/useFilter';
 import type { Cat021 } from '@/services/useCat021';
 import { flightLevelToMeters, toRad } from '@/utils/geo';
 import { getIcons, type AircraftIcon } from '@/utils/icons';
+import { withoutOverlap } from '@/utils/labels';
 import { matchesFilter } from '@/utils/planeFilter';
 import { rotors } from '@/utils/rotors';
-import { Cartesian2, Cartesian3, Color, DistanceDisplayCondition, NearFarScalar } from '@cesium/core';
-import { BillboardCollection, HorizontalOrigin, LabelCollection, LabelStyle, VerticalOrigin, type Billboard, type Label } from '@cesium/engine';
+import { Cartesian2, Cartesian3, Color, DistanceDisplayCondition, Ellipsoid, EllipsoidalOccluder, NearFarScalar } from '@cesium/core';
+import { BillboardCollection, HorizontalOrigin, LabelCollection, LabelStyle, SceneTransforms, VerticalOrigin, type Billboard, type Label, type Scene } from '@cesium/engine';
 import useMap, { requestRender } from '../useMap';
 import { follow } from '../view';
 import pathLayer from './pathLayer';
@@ -25,6 +26,12 @@ const RED = Color.fromCssColorString('#f87171');
 const FAR = 1_500_000;
 const SCALE_BY_DISTANCE = new NearFarScalar(FAR, 1, 8_000_000, 0.6);
 const LABEL_DISTANCE = new DistanceDisplayCondition(0, FAR);
+// A tilted view from low reaches the horizon. From this many times the camera's height, icons shrink
+// and fade, and at ten times that callsigns are hidden.
+const NEAR_HEIGHTS = 5;
+// Pixels of a callsign in bold 14 px, with its outline
+const CHARACTER_WIDTH = 9;
+const LABEL_HEIGHT = 18;
 
 // From this distance, everything at the airport would be one pile of icons
 const GROUND_DISTANCE = new DistanceDisplayCondition(0, 60_000);
@@ -140,7 +147,6 @@ const aircraftLayer = {
           position,
           // Rotation is measured from north
           alignedAxis: Cartesian3.UNIT_Z,
-          scaleByDistance: SCALE_BY_DISTANCE,
         }),
         label: group.labels.add({
           id: icaoAddress,
@@ -171,7 +177,7 @@ const aircraftLayer = {
       billboard.setImage(icon, () => loadIcon(url, size));
 
       if (shapes.rotor) shapes.group.billboards.remove(shapes.rotor);
-      shapes.rotor = rotor && shapes.group.billboards.add({ id: icaoAddress, position, width: size, height: size, scaleByDistance: SCALE_BY_DISTANCE });
+      shapes.rotor = rotor && shapes.group.billboards.add({ id: icaoAddress, position, width: size, height: size });
       shapes.rotor?.setImage(`rotor-${icon}`, () => drawRotor(rotor!));
       updateStyle(icaoAddress);
     }
@@ -185,8 +191,8 @@ const aircraftLayer = {
     billboard.distanceDisplayCondition = (nearOnly ? GROUND_DISTANCE : undefined)!;
     label.distanceDisplayCondition = nearOnly ? GROUND_DISTANCE : LABEL_DISTANCE;
 
-    // This runs for every frame, so a new filter applies at once
-    billboard.show = label.show = icaoAddress === selected || matchesFilter(data, useFilter.getState());
+    // This runs for every frame, so a new filter applies at once. arrange shows the label.
+    billboard.show = icaoAddress === selected || matchesFilter(data, useFilter.getState());
 
     if (icaoAddress === selected) {
       pathLayer.moveTail(data, position, altitude);
@@ -225,6 +231,52 @@ const aircraftLayer = {
     }
 
     requestRender();
+  },
+
+  /** Shrinks and fades far aircraft, and hides callsigns that would cover nearer ones. Runs before each render. */
+  arrange(scene: Scene) {
+    const { camera } = scene;
+    const near = NEAR_HEIGHTS * camera.positionCartographic.height;
+    const far = near * 10;
+    // From high up, the fixed sizes apply
+    const isLow = near < FAR;
+    const scale = isLow ? new NearFarScalar(near, 1, far, 0.5) : SCALE_BY_DISTANCE;
+    const translucency = isLow ? new NearFarScalar(near, 1, far, 0.4) : undefined;
+    const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, camera.positionWC);
+    const labels = [];
+
+    for (const [icaoAddress, { billboard, rotor, label, group }] of aircraft) {
+      const isSelected = icaoAddress === selected;
+
+      // Cesium's types do not allow undefined, which means the same size at any distance
+      for (const icon of rotor ? [billboard, rotor] : [billboard]) {
+        icon.scaleByDistance = (isSelected ? undefined : scale)!;
+        icon.translucencyByDistance = (isSelected ? undefined : translucency)!;
+      }
+
+      label.show = false;
+
+      const distance = Cartesian3.distance(camera.positionWC, billboard.position);
+      const isFar = distance > Math.min(label.distanceDisplayCondition.far, far) && !isSelected;
+
+      if (!group.visible || !billboard.show || isFar || !occluder.isPointVisible(billboard.position)) continue;
+
+      const point = SceneTransforms.worldToWindowCoordinates(scene, billboard.position);
+
+      if (!point) continue;
+
+      labels.push({
+        label,
+        // The selected aircraft first, then the hovered one, then the nearest
+        order: isSelected ? -2 : icaoAddress === hovered ? -1 : distance,
+        x: point.x,
+        y: point.y + label.pixelOffset.y - LABEL_HEIGHT / 2,
+        width: label.text.length * CHARACTER_WIDTH + 6,
+        height: LABEL_HEIGHT,
+      });
+    }
+
+    for (const { label } of withoutOverlap(labels.sort((a, b) => a.order - b.order))) label.show = true;
   },
 
   getPosition: (icaoAddress: string) => aircraft.get(icaoAddress)?.billboard.position,
