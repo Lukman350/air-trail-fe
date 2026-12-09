@@ -1,5 +1,5 @@
 import type { Cat021 } from '@/services/useCat021';
-import { bearing, destinationPoint, distance } from '@/utils/geo';
+import { bearing, destinationPoint, distance, toRad } from '@/utils/geo';
 
 const KNOTS_TO_MPS = 0.514444;
 
@@ -29,6 +29,8 @@ interface AircraftState {
   isDelayed: boolean;
   /** Drawn heading on the ground. The ground radar's own heading is wrong at low speed. */
   groundHeading?: number;
+  /** Degrees a second, to the right. Only in the air. */
+  turnRate: number;
   receivedAt: number;
   /** Distance between the drawn and the predicted position when the report came in. Fades to zero. */
   offset: Position;
@@ -41,6 +43,8 @@ interface InterpolatorConfig {
   timeoutDuration?: number;
   /** Jump instead of gliding when a correction is larger than this, in degrees. */
   maxPositionJump?: number;
+  /** When false, things on the ground stand still and jump to each new position. */
+  animateGround?: boolean;
 }
 
 /**
@@ -71,10 +75,31 @@ const ROPE_LENGTH = 15;
 // Degrees a millisecond
 const MAX_TURN_RATE = 25 / 1000;
 
+// Seconds that a turn is expected to go on after the last report
+const TURN_DURATION = 12;
+// Degrees a second. Airliners turn at 3 at most; more is a wrong heading.
+const MAX_AIR_TURN_RATE = 4;
+// A wrong heading is more visible than a wrong position, so it is corrected faster
+const HEADING_CORRECTION = 3000;
+
 const NO_OFFSET: Position = { latitude: 0, longitude: 0, flightLevel: 0, heading: 0 };
 
 /** Shortest way round from one heading to another, between -180 and 180. */
 const turnTo = (from: number, to: number) => ((((to - from + 180) % 360) + 360) % 360) - 180;
+
+/** How fast the aircraft turns, from its last two headings. */
+function getTurnRate(report: Cat021, time: number, previous?: AircraftState) {
+  if (!previous || report.onGround || report.heading == null || previous.report.heading == null || report.asterixType !== previous.report.asterixType) return 0;
+
+  const seconds = (time - previous.trail[previous.trail.length - 1].time) / 1000;
+
+  // The same position again
+  if (seconds < 0.5) return previous.turnRate;
+
+  const rate = turnTo(previous.report.heading, report.heading) / seconds;
+
+  return seconds > 20 || Math.abs(rate) > MAX_AIR_TURN_RATE ? 0 : rate;
+}
 
 function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat021, time: number) {
   const last = trail.at(-1);
@@ -93,8 +118,8 @@ function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat
 }
 
 /**
- * Moves aircraft continuously: each frame predicts the position from the last report's speed and
- * heading. A new report never makes the aircraft jump; the difference is blended away.
+ * Moves aircraft continuously: each frame predicts the position from the last report's speed,
+ * heading and turn. A new report never makes the aircraft jump; the difference is blended away.
  */
 export class Cat021Interpolator {
   private aircraftStates: Map<string, AircraftState> = new Map();
@@ -108,6 +133,7 @@ export class Cat021Interpolator {
     correctionDuration: 8000,
     timeoutDuration: 30000,
     maxPositionJump: 0.1,
+    animateGround: true,
   };
 
   constructor(config?: InterpolatorConfig) {
@@ -117,11 +143,13 @@ export class Cat021Interpolator {
   updateAircraft(icaoAddress: string, report: Cat021): void {
     const now = Date.now();
     const previous = this.aircraftStates.get(icaoAddress);
+    const time = report.positionTimeMs ?? now;
     const next: AircraftState = {
       report,
+      turnRate: getTurnRate(report, time, previous),
       receivedAt: now,
       offset: NO_OFFSET,
-      trail: extendTrail(previous?.trail ?? [], report, report.positionTimeMs ?? now),
+      trail: extendTrail(previous?.trail ?? [], report, time),
       // Fast on the ground radar: braking is a landing, anything else a takeoff
       isDelayed:
         report.asterixType === 'Cat062' &&
@@ -210,7 +238,7 @@ export class Cat021Interpolator {
 
       if (state.groundHeading !== undefined) {
         const turn = turnTo(state.groundHeading, this.directionAt(state, now) ?? state.groundHeading);
-        const maxTurn = MAX_TURN_RATE * frameDuration;
+        const maxTurn = this.config.animateGround ? MAX_TURN_RATE * frameDuration : 180;
 
         state.groundHeading = (state.groundHeading + Math.max(-maxTurn, Math.min(maxTurn, turn)) + 360) % 360;
         position.heading = state.groundHeading;
@@ -221,13 +249,15 @@ export class Cat021Interpolator {
   };
 
   private delayAt({ isDelayed, receivedAt, delay }: AircraftState, now: number) {
+    if (!this.config.animateGround) return 0;
+
     const elapsed = now - receivedAt;
 
     return isDelayed ? Math.min(delay + elapsed * DELAY_RATE, GROUND_DELAY) : Math.max(delay - elapsed * DELAY_RATE, 0);
   }
 
   /** Where the aircraft was at a time, or will be when that is after its last report. */
-  private locate({ report, trail }: AircraftState, time: number, maxPrediction: number): [number, number] {
+  private locate({ report, trail, turnRate }: AircraftState, time: number, maxPrediction: number): [number, number] {
     const next = trail.findIndex((point) => point.time > time);
 
     if (next === 0) return [trail[0].latitude, trail[0].longitude];
@@ -243,11 +273,28 @@ export class Cat021Interpolator {
 
     if (!report.speed || report.heading == null) return [last.latitude, last.longitude];
 
-    return destinationPoint(last.latitude, last.longitude, report.heading, (report.speed * KNOTS_TO_MPS * Math.min(time - last.time, maxPrediction)) / 1000);
+    const speed = report.speed * KNOTS_TO_MPS;
+    const seconds = Math.min(time - last.time, maxPrediction) / 1000;
+    const turning = Math.min(seconds, TURN_DURATION);
+    const turn = turnRate * turning;
+    // The straight line between the ends of the curve is a bit shorter than the curve
+    const halfTurn = toRad(turn / 2);
+    const chord = speed * turning * (halfTurn ? Math.sin(halfTurn) / halfTurn : 1);
+    const end = destinationPoint(last.latitude, last.longitude, report.heading + turn / 2, chord);
+
+    return destinationPoint(...end, report.heading + turn, speed * (seconds - turning));
   }
 
   /** Direction of movement on the ground, or undefined when standing still. */
   private directionAt(state: AircraftState, now: number) {
+    if (!this.config.animateGround) {
+      const [last, previous] = [...state.trail].reverse();
+
+      if (!previous || distance(previous.latitude, previous.longitude, last.latitude, last.longitude) < MIN_MOVE) return undefined;
+
+      return bearing(previous.latitude, previous.longitude, last.latitude, last.longitude);
+    }
+
     const delay = this.delayAt(state, now);
     const from = this.locate(state, now - delay - SMOOTHING, GROUND_DELAY - delay);
     const to = this.locate(state, now - delay + SMOOTHING, GROUND_DELAY - delay);
@@ -258,6 +305,13 @@ export class Cat021Interpolator {
 
   private positionAt(state: AircraftState, now: number): Position {
     const { report, receivedAt, offset } = state;
+
+    if (report.onGround && !this.config.animateGround) {
+      const { latitude, longitude } = state.trail[state.trail.length - 1];
+
+      return { latitude, longitude, flightLevel: report.flightLevel ?? 0, heading: state.groundHeading ?? report.heading ?? 0 };
+    }
+
     const delay = this.delayAt(state, now);
     const maxPrediction = report.onGround ? GROUND_DELAY - delay : Infinity;
     let [latitude, longitude] = this.locate(state, now - delay, maxPrediction);
@@ -272,12 +326,15 @@ export class Cat021Interpolator {
     // Smoothstep from 1 to 0, so a correction starts and ends without a change in speed
     const t = Math.min((now - receivedAt) / this.config.correctionDuration, 1);
     const remaining = 1 - t * t * (3 - 2 * t);
+    const seconds = (now - state.trail[state.trail.length - 1].time) / 1000;
+    const heading = (report.heading ?? 0) + state.turnRate * Math.max(0, Math.min(seconds, TURN_DURATION));
+    const headingRemaining = Math.max(0, 1 - (now - receivedAt) / HEADING_CORRECTION);
 
     return {
       latitude: latitude + offset.latitude * remaining,
       longitude: longitude + offset.longitude * remaining,
       flightLevel: (report.flightLevel ?? 0) + offset.flightLevel * remaining,
-      heading: ((report.heading ?? 0) + offset.heading * remaining + 360) % 360,
+      heading: (heading + offset.heading * headingRemaining + 720) % 360,
     };
   }
 }
