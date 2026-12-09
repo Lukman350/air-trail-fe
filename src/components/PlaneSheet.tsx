@@ -69,7 +69,7 @@ export default function PlaneSheet() {
       }}
       modal={false}
     >
-      <SheetContent className="w-screen md:w-[400px] h-max max-h-screen md:max-h-[calc(100vh-4rem)] absolute md:top-8 md:right-8 z-[1000] rounded" onInteractOutside={(e) => e.preventDefault()}>
+      <SheetContent className="w-screen sm:w-96 z-[1000]" onInteractOutside={(e) => e.preventDefault()}>
         <SheetHeader className="min-h-0 overflow-y-auto [scrollbar-width:thin]">
           <div className="flex items-center justify-between pr-10">
             <SheetTitle className="scroll-m-20 text-xl font-semibold tracking-tight">
