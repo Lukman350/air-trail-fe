@@ -19,7 +19,7 @@ bun run build    # tsc -b && vite build
 
 - Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, in `tests/`). Tested code must not import the map, which needs a browser; that is why `utils/geo.ts` is separate from `helper.ts`, and `planeFilter.ts` from the components.
 - Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
-- Lint has no errors and one known warning, in the unused `PlaneMarker.tsx`.
+- Lint has no errors and no warnings.
 - `vite.config.ts` puts Cesium in its own chunk, so browsers keep it cached when only the app changes, and copies its workers and textures to `/cesium/`.
 - Cesium is free (Apache 2.0). The app uses no Cesium ion service or token: keep setting `baseLayer`, because Cesium's default imagery needs one.
 
@@ -72,7 +72,7 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 
 ## Unused code
 
-Left over from Leaflet and not used by the running app: `PlaneMarker`, `MapEvents`, `ZoomLevel`, `create_svg`, `events`, `useLayer`, `useWaypoint`. Do not extend them. Route lines for the selected aircraft exist only in `PlaneMarker`.
+`useWaypoint` fetches `/waypoints`, but nothing draws them yet.
 
 ## Known problems
 
