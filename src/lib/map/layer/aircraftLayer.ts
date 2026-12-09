@@ -73,6 +73,7 @@ function updateStyle(icaoAddress?: string) {
   if (!shapes) return;
 
   shapes.billboard.color = shapes.label.fillColor = icaoAddress === selected ? RED : shapes.group === vehicleLayer ? CYAN : YELLOW;
+  if (icaoAddress !== selected) shapes.billboard.eyeOffset = shapes.label.eyeOffset = Cartesian3.ZERO;
   shapes.billboard.scale = icaoAddress === hovered ? 1.25 : 1;
   requestRender();
 }
@@ -146,8 +147,10 @@ const aircraftLayer = {
     if (icaoAddress === selected) {
       const { map } = useMap.getState();
 
-      pathLayer.moveTail(position, altitude);
+      pathLayer.moveTail(data, position, altitude);
       if (map && useClickedPlane.getState().following) follow(map, position);
+      // A bit closer to the camera, so the flight path is drawn below the icon and the callsign
+      if (map) billboard.eyeOffset = label.eyeOffset = new Cartesian3(0, 0, -0.05 * Cartesian3.distance(map.camera.positionWC, position));
     }
 
     requestRender();
