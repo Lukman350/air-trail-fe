@@ -11,9 +11,29 @@ import useAirport from '@/services/useAirport';
 import { getFlightPhase } from '@/utils/flightPhase';
 import { timeOf } from '@/utils/flightTimes';
 import { getEmergency } from '@/utils/emergency';
-import FlightCard from './FlightCard';
+import FlightCard, { FlightCardSkeleton } from './FlightCard';
 import usePanel from '@/hooks/usePanel';
 import usePlayback from '@/services/usePlayback';
+import { cn } from '@/lib/utils';
+
+/** A photo with a skeleton until it has loaded. */
+function Photo({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <>
+      {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
+      <img
+        src={src}
+        loading="lazy"
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={cn('w-full h-[200px] object-cover transition-opacity', !loaded && 'opacity-0')}
+      />
+    </>
+  );
+}
 
 export default function PlaneSheet() {
   const planeSheet = usePlaneSheet();
@@ -21,6 +41,7 @@ export default function PlaneSheet() {
   const { setClickedPlane, plane, path, following, setFollowing } = useClickedPlane();
   const { worldAirports, fetchWorldAirports } = useAirport();
   const [loading, setLoading] = useState<boolean>(false);
+  const [routeLoading, setRouteLoading] = useState(false);
 
   const phase = plane && getFlightPhase(plane, path, timeOf(plane));
   // In playback the panel chooses what is played
@@ -66,15 +87,26 @@ export default function PlaneSheet() {
   }, [plane?.registration, fetchJetPhotos, setPhotos]);
 
   useEffect(() => {
+    let active = true;
     setAftn(null);
+    setRouteLoading(false);
 
     const callsign = plane?.callsign;
 
     // 404 is normal: not every flight has AFTN data or a usual route
-    if (callsign && !plane.vehicle)
+    if (callsign && !plane.vehicle) {
+      setRouteLoading(true);
       fetchAftn(callsign)
         .catch(() => fetchUsualRoute(callsign))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (active) setRouteLoading(false);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [plane?.callsign, plane?.vehicle, fetchAftn, fetchUsualRoute, setAftn]);
 
   return (
@@ -106,10 +138,10 @@ export default function PlaneSheet() {
                       {loading ? (
                         <Skeleton className="h-[200px] w-full rounded" />
                       ) : planeSheet.photos && planeSheet.photos.length > 0 ? (
-                        planeSheet.photos?.map((image, index) => (
-                          <CarouselItem key={index} className="relative h-[200px] m-0 px-2">
+                        planeSheet.photos?.map((image) => (
+                          <CarouselItem key={image.Image} className="relative h-[200px] m-0 px-2">
                             <div className="relative shadow-lg">
-                              <img src={image.Image} loading="lazy" alt={`${plane?.registration}'s Photo`} className="w-full h-[200px] object-cover" />
+                              <Photo src={image.Image} alt={`${plane?.registration}'s Photo`} />
                               <div className="flex justify-between items-center w-full absolute bottom-2 px-2 bg-gradient-to-r from-slate-900 to-slate-100/0">
                                 <p className="text-white font-light text-xs truncate w-full">&copy; {image.Photographer}</p>
                                 <p className="text-white font-light text-xs truncate w-full">{image.Location}</p>
@@ -131,7 +163,7 @@ export default function PlaneSheet() {
                       </>
                     )}
                   </Carousel>
-                  {plane && phase && <FlightCard plane={plane} phase={phase} />}
+                  {plane && phase && (routeLoading ? <FlightCardSkeleton /> : <FlightCard plane={plane} phase={phase} />)}
                   {plane && !plane.vehicle && !playbackActive && (
                     <Button variant="outline" size="sm" className="mt-3 w-full cursor-pointer" onClick={openPlayback}>
                       <History /> Playback this flight

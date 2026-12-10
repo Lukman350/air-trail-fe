@@ -1,5 +1,6 @@
 import { Plane, PlaneLanding, PlaneTakeoff, TowerControl, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
+import { Skeleton } from './ui/skeleton';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useWaypoint from '@/hooks/useWaypoint';
 import routeLayer from '@/lib/map/layer/routeLayer';
@@ -45,6 +46,26 @@ function TimeRow({ label, time, timeZone = 'UTC', delay }: TimeRowProps) {
         )}
         {clock} <span className="text-[10px] font-normal text-muted-foreground">{period}</span>
       </span>
+    </div>
+  );
+}
+
+/** The shape of FlightCard while the flight plan or route loads. */
+export function FlightCardSkeleton() {
+  return (
+    <div className="my-4" role="status" aria-label="Loading flight">
+      <div className="grid grid-cols-2 gap-px">
+        <Skeleton className="h-[88px] rounded-none" />
+        <Skeleton className="h-[88px] rounded-none" />
+        {[0, 1, 2, 3].map((row) => (
+          <Skeleton key={row} className="h-9 rounded-none" />
+        ))}
+      </div>
+      <Skeleton className="mx-2.5 mt-4 h-1" />
+      <div className="mt-3 flex justify-between">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-3 w-20" />
+      </div>
     </div>
   );
 }
