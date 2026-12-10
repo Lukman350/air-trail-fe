@@ -52,7 +52,8 @@ export default function PlaybackPanel() {
         )}
       </form>
 
-      <div className="grid grid-cols-2 gap-2">
+      {/* One above the other: two date-times with seconds do not fit side by side */}
+      <div className="grid gap-2">
         <div className="grid gap-1">
           <Label htmlFor="playback-from">From</Label>
           <input

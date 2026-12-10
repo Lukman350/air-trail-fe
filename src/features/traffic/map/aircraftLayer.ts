@@ -20,7 +20,8 @@ const HELICOPTER_SIZE = 44;
 const ROTOR_SPEED = 0.3;
 // Day chart colours, as in index.css
 const INK = Color.fromCssColorString('#1d3557');
-const VEHICLE = Color.fromCssColorString('#5c7c8a');
+// Teal, so vehicles never pass for aircraft
+const VEHICLE = Color.fromCssColorString('#0d9488');
 const SIGNAL = Color.fromCssColorString('#e8590c');
 // Squawking an emergency
 const EMERGENCY = Color.fromCssColorString('#d62828');
