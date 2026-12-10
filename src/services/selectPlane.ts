@@ -1,12 +1,12 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
 import usePlaneSheet from '@/hooks/usePlaneSheet';
-import aircraftLayer from '@/lib/map/layer/aircraftLayer';
+import { aircraftLayer } from '@/features/traffic';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';
 import { flightLevelToMeters } from '@/shared/lib/geo';
 import { getFlightId } from '@/utils/planeFilter';
 import { Cartesian3 } from '@cesium/core';
-import type { Cat021 } from './useCat021';
 
 /** Opens the details of a plane and centers it, zooming in when the map is further away than maxRange metres. */
 export function selectPlane(plane: Cat021, maxRange?: number) {

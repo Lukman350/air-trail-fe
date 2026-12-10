@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import { airportTraffic } from '@/utils/airportTraffic';
 import type { LatLon } from '@/utils/flightProgress';
 

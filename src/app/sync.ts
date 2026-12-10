@@ -1,0 +1,15 @@
+// Links between features that react to each other. Loaded by App, after every feature has initialised,
+// so no feature has to import another one at load time.
+import { useCat021 } from '@/features/traffic';
+import useClickedPlane from '@/hooks/useClickedPlane';
+
+// The selected plane follows its newest report
+useCat021.subscribe(({ aircrafts }) => {
+  const { setClickedPlane, plane } = useClickedPlane.getState();
+
+  if (plane) {
+    const latestPlane = aircrafts[plane.icaoAddress];
+
+    if (latestPlane) setClickedPlane(latestPlane.current);
+  }
+});

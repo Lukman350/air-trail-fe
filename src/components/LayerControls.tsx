@@ -3,7 +3,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { useState } from 'react';
-import aircraftLayer, { vehicleLayer } from '@/lib/map/layer/aircraftLayer';
+import { aircraftLayer, vehicleLayer } from '@/features/traffic';
 import airportLayer from '@/lib/map/layer/airportLayer';
 
 function useVisible(layer: { visible: boolean }) {

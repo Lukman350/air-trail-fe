@@ -1,9 +1,9 @@
-import useCat021 from '@/services/useCat021';
+import { connectTraffic, EmergencyAlert } from '@/features/traffic';
 import { useEffect } from 'react';
+import './app/sync';
 import ButtonLocate from '@/components/ButtonLocate';
 import { Button } from '@/shared/ui/button';
 import Search from '@/components/Search';
-import EmergencyAlert from '@/components/EmergencyAlert';
 import PlaneSheet from '@/components/PlaneSheet';
 import useAirport from '@/services/useAirport';
 import usePanel from '@/hooks/usePanel';
@@ -11,13 +11,12 @@ import Panel from '@/components/Panel';
 import Map from './lib/map/Map';
 
 function App() {
-  const connect = useCat021((state) => state.connect);
   const { fetchAirport } = useAirport();
   const { panels, togglePanel } = usePanel();
 
   useEffect(() => {
-    connect();
-  }, [connect]);
+    connectTraffic();
+  }, []);
 
   useEffect(() => {
     fetchAirport();

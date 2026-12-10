@@ -1,10 +1,10 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
-import aircraftLayer from '@/lib/map/layer/aircraftLayer';
+import { aircraftLayer, useCat021, connectTraffic, disconnectTraffic } from '@/features/traffic';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import axiosApi from '@/shared/api/http';
 import { mergeTracks, positionAt, type FlightSummary, type PlaybackTrack } from '@/utils/playback';
 import { create } from 'zustand';
 import { setPlaybackPath } from './flightPath';
-import useCat021, { type Cat021 } from './useCat021';
 
 interface PlaybackState {
   active: boolean;
@@ -194,7 +194,7 @@ const usePlayback = create<PlaybackState>()((set, get) => ({
   },
   start: (time, end, icao) => {
     if (!get().active) {
-      useCat021.getState().disconnect();
+      disconnectTraffic();
       useCat021.getState().stopInterpolation();
     }
     cancelAnimationFrame(frame);
@@ -215,7 +215,7 @@ const usePlayback = create<PlaybackState>()((set, get) => ({
     clearMap();
     tracks = new Map();
     setPlaybackPath(null);
-    useCat021.getState().connect();
+    connectTraffic();
   },
   setPlaying: (playing) => set({ playing }),
   setSpeed: (speed) => set({ speed }),

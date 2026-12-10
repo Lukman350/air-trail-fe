@@ -1,6 +1,6 @@
 import type { AftnResponse } from '@/hooks/usePlaneSheet';
 import type { PathPoint } from '@/services/flightPath';
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import type { FlightProgress } from './flightProgress';
 
 const MINUTE = 60_000;

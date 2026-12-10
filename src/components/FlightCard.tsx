@@ -7,7 +7,7 @@ import routeLayer from '@/lib/map/layer/routeLayer';
 import { indexWaypoints, routePoints } from '@/utils/flightRoute';
 import usePlaneSheet from '@/hooks/usePlaneSheet';
 import useAirport from '@/services/useAirport';
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import type { FlightPhase } from '@/utils/flightPhase';
 import { findLeg, getFlightProgress, type LatLon } from '@/utils/flightProgress';
 import { formatDuration, formatPlan, formatTimeZone, getDelay, getFlightTimes, timeOf } from '@/utils/flightTimes';

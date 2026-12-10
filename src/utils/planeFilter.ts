@@ -1,7 +1,7 @@
 // No map imports here, so tests can run without a browser
-import type { Cat021 } from '@/services/useCat021';
-import { getIcons } from './icons';
-import { rotors } from './rotors';
+import type { Cat021 } from '@/features/traffic/model/cat021';
+import { getIcons } from '@/features/traffic/model/icons';
+import { rotors } from '@/features/traffic/model/rotors';
 
 export const HELICOPTERS = 'HELICOPTERS';
 

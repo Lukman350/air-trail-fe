@@ -1,9 +1,9 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
-import { GROUND_DELAY } from '@/hooks/aircraftInterpolator';
+import { GROUND_DELAY } from '@/features/traffic/model/interpolator';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import pathLayer from '@/lib/map/layer/pathLayer';
 import axiosApi from '@/shared/api/http';
 import { flightLevelToMeters } from '@/shared/lib/geo';
-import type { Cat021 } from './useCat021';
 
 /** [longitude, latitude, flightLevel, unixMs] */
 export type PathPoint = [number, number, number, number];

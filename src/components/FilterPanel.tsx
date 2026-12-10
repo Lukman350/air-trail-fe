@@ -1,5 +1,5 @@
 import useFilter, { NO_FILTER } from '@/hooks/useFilter';
-import useCat021 from '@/services/useCat021';
+import { useCat021 } from '@/features/traffic';
 import { getAirline, HELICOPTERS, matchesFilter } from '@/utils/planeFilter';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';

@@ -1,4 +1,4 @@
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from './cat021';
 
 const emergencies: Record<string, string> = {
   '7500': 'Hijack',

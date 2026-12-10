@@ -10,7 +10,7 @@ import useClickedPlane from '@/hooks/useClickedPlane';
 import useAirport from '@/services/useAirport';
 import { getFlightPhase } from '@/utils/flightPhase';
 import { timeOf } from '@/utils/flightTimes';
-import { getEmergency } from '@/utils/emergency';
+import { getEmergency } from '@/features/traffic/model/emergency';
 import FlightCard, { FlightCardSkeleton } from './FlightCard';
 import usePanel from '@/hooks/usePanel';
 import usePlayback from '@/services/usePlayback';

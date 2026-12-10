@@ -1,4 +1,4 @@
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import axiosApi from '@/shared/api/http';
 import { create } from 'zustand';
 import useClickedPlane from './useClickedPlane';

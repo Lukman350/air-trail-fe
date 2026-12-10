@@ -1,4 +1,4 @@
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from './cat021';
 import { bearing, destinationPoint, distance, toRad } from '@/shared/lib/geo';
 
 const KNOTS_TO_MPS = 0.514444;

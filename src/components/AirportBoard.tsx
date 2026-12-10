@@ -1,5 +1,5 @@
 import useAirport, { type Airport } from '@/services/useAirport';
-import useCat021 from '@/services/useCat021';
+import { useCat021 } from '@/features/traffic';
 import useRoutes from '@/services/useRoutes';
 import { selectPlane } from '@/services/selectPlane';
 import { airportTraffic, type Traffic } from '@/utils/airportTraffic';

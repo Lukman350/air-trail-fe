@@ -1,6 +1,6 @@
 // No map imports here, so tests can run without a browser
 import type { PathPoint } from '@/services/flightPath';
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 
 export type FlightPhase = 'On ground' | 'Take-off' | 'Climbing' | 'Cruise' | 'Descending' | 'Landing';
 

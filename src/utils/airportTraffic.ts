@@ -1,4 +1,4 @@
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import { findLeg, getFlightProgress, type LatLon } from './flightProgress';
 import { getFlightTimes, timeOf } from './flightTimes';
 

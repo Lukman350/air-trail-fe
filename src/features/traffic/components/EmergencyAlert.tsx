@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
-import useCat021 from '@/services/useCat021';
+import useCat021 from '../store';
 import { selectPlane } from '@/services/selectPlane';
-import { getEmergency } from '@/utils/emergency';
+import { getEmergency } from '../model/emergency';
 
 const MAX_RANGE = 500_000;
 

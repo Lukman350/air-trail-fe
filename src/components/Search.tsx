@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SearchIcon } from 'lucide-react';
-import useCat021, { type Cat021 } from '@/services/useCat021';
+import { useCat021 } from '@/features/traffic';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import { selectPlane } from '@/services/selectPlane';
 import { findFlight, searchPlanes } from '@/utils/planeFilter';
 

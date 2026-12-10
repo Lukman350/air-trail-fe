@@ -1,6 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from 'bun:test';
-import { Cat021Interpolator } from '@/hooks/aircraftInterpolator';
-import type { Cat021 } from '@/services/useCat021';
+import { Cat021Interpolator } from '@/features/traffic/model/interpolator';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 
 let frame: () => void = () => {};
 let frameTime = 0;

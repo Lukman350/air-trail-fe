@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { altitudeColor, countPassed } from '@/utils/geo';
+import { altitudeColor, countPassed } from '@/shared/lib/geo';
 
 test('colours altitude from white on the ground to red at the top', () => {
   expect([-50, 99].map(altitudeColor)).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)']);

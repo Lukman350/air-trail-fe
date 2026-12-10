@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { AftnResponse } from '@/hooks/usePlaneSheet';
 import type { PathPoint } from '@/services/flightPath';
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import { formatDuration, formatPlan, formatTimeZone, getDelay, getFlightTimes } from '@/utils/flightTimes';
 
 const NOW = Date.parse('2026-12-08T11:00:00Z');

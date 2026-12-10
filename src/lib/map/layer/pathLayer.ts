@@ -1,4 +1,4 @@
-import type { Cat021 } from '@/services/useCat021';
+import type { Cat021 } from '@/features/traffic/model/cat021';
 import { altitudeColor, countPassed } from '@/shared/lib/geo';
 import { Cartesian3, Color } from '@cesium/core';
 import { Material, PolylineCollection } from '@cesium/engine';
