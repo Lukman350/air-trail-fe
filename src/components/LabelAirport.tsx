@@ -1,36 +1,41 @@
-import type { Airport } from '@/services/useAirport';
-import { Card, CardContent, CardHeader } from './ui/card';
-import type { FC } from 'react';
+import useAirport, { type Airport } from '@/services/useAirport';
+import AirportBoard from './AirportBoard';
+import AirportWeather from './AirportWeather';
 
-interface props {
-  airport: Airport;
+// The data mixes SOEKARNO-HATTA and Kuala Lumpur
+const titleCase = (text: string) => text.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase());
+
+/** An airport's codes, name and local time, with the aircraft flying to and from it. */
+export default function LabelAirport({ airport }: { airport: Airport }) {
+  const worldAirports = useAirport((state) => state.worldAirports);
+  const [, , iata, city, timeZone] = worldAirports?.[airport.code] ?? [];
+  const localTime = timeZone && new Date().toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
+  const today = [
+    airport.total_day_arrivals && `${airport.total_day_arrivals} arrivals`,
+    airport.total_day_departures && `${airport.total_day_departures} departures`,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+
+  return (
+    <div className="w-72 max-w-[100vw] rounded-xl bg-card p-4 text-card-foreground shadow-lg ring-1 ring-black/5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="flex items-baseline gap-2">
+          <span className="text-3xl font-semibold leading-none tracking-tight">{iata || airport.code}</span>
+          {iata && <span className="text-xs text-muted-foreground">{airport.code}</span>}
+        </h2>
+        {localTime && (
+          <span className="text-sm tabular-nums text-muted-foreground" title={`Local time (${timeZone})`}>
+            {localTime}
+          </span>
+        )}
+      </div>
+      <p className="mt-2 truncate text-sm font-medium">{titleCase(airport.name)}</p>
+      {city && !airport.name.toLowerCase().includes(city.toLowerCase()) && <p className="truncate text-xs text-muted-foreground">{titleCase(city)}</p>}
+      {today && <p className="mt-1 text-xs text-muted-foreground">{today} today</p>}
+
+      <AirportWeather code={airport.code} />
+      <AirportBoard airport={airport} />
+    </div>
+  );
 }
-
-const LabelAirport: FC<props> = ({ airport }: props) => {
-  if (airport)
-    return (
-      <Card className="w-[300px] max-w-[100vw] z-10">
-        <CardHeader className="font-semibold text-blue-500">{airport.name}</CardHeader>
-        <CardContent>
-          <div className="flex text-xs flex-wrap [&>div]:w-1/2 [&>div]:border [&>div]:border-ring [&>div]:px-3 [&>div]:py-1 [&>div]:truncate [&>div:nth-child(odd)]:font-bold">
-            <div>ICAO</div>
-            <div>{airport.code}</div>
-            <div>Longitude</div>
-            <div>{airport.longitude}</div>
-            <div>Latitude</div>
-            <div>{airport.latitude}</div>
-            <div>Total Day Arrival</div>
-            <div>{airport.total_day_arrivals ? airport.total_day_arrivals : '-'}</div>
-            <div>Total Day Departure</div>
-            <div>{airport.total_day_departures ? airport.total_day_departures : '-'}</div>
-            <div>Weather & Metar</div>
-            <div>-</div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-
-  return <div></div>;
-};
-
-export default LabelAirport;
