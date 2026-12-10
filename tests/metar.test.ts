@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { describeWeather, visibilityKm } from '@/utils/metar';
+import { describeWeather, visibilityKm } from '@/features/airport/model/metar';
 
 test('weather in words', () => {
   const clouds = [

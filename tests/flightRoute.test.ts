@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { indexWaypoints, routePoints } from '@/utils/flightRoute';
-import type { RoutePoint } from '@/utils/flightRoute';
+import { indexWaypoints, routePoints } from '@/features/flight/model/flightRoute';
+import type { RoutePoint } from '@/features/flight/model/flightRoute';
 
 const waypoints = indexWaypoints([
   { name: 'EGUKO', type: 'POINT', latitude: -4.71, longitude: 108.81 },

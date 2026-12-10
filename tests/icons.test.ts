@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
-import { aircraftIcons, getIcons } from '@/utils/icons';
-import { rotors } from '@/utils/rotors';
-import { similarIcons } from '@/utils/similarIcons';
+import { aircraftIcons, getIcons } from '@/features/traffic/model/icons';
+import { rotors } from '@/features/traffic/model/rotors';
+import { similarIcons } from '@/features/traffic/model/similarIcons';
 
 test('types without their own icon get a similar one', () => {
   expect(['P28A', 'KT1', 'B505', 'CN35', 'H25B', 'A320', 'unknown'].map((type) => getIcons(type).icon)).toEqual(['p28x', 'tex2', 'b06', 'at4x', 'cl60', 'a320', 'a320']);

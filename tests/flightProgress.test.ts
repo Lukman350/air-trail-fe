@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { findLeg, getFlightProgress, type LatLon } from '@/utils/flightProgress';
+import { findLeg, getFlightProgress, type LatLon } from '@/features/flight/model/flightProgress';
 
 const JAKARTA: LatLon = [-6.13, 106.66];
 const BALI: LatLon = [-8.75, 115.17];

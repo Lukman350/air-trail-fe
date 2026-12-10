@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { withoutOverlap } from '@/utils/labels';
+import { withoutOverlap } from '@/shared/lib/labels';
 
 test('labels that would cover an earlier one are left out', () => {
   const box = (name: string, x: number, y: number) => ({ name, x, y, width: 60, height: 18 });
