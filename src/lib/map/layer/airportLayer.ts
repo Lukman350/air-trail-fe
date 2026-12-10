@@ -1,4 +1,4 @@
-import icon from '@/assets/icons/airport.png';
+import icon from '@/assets/icons/airport.svg';
 import type { Airport } from '@/services/useAirport';
 import { Cartesian3 } from '@cesium/core';
 import { BillboardCollection } from '@cesium/engine';
@@ -22,7 +22,7 @@ const airportLayer = {
 
     for (const airport of airports) {
       // The id is what a click on the map returns
-      billboards.add({ id: airport, image: icon, width: 20, height: 20, position: getAirportPosition(airport) });
+      billboards.add({ id: airport, image: icon, width: 26, height: 26, position: getAirportPosition(airport) });
     }
 
     requestRender();
