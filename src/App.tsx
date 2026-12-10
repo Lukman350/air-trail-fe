@@ -1,10 +1,9 @@
 import { connectTraffic, EmergencyAlert } from '@/features/traffic';
 import { useEffect } from 'react';
 import './app/sync';
-import ButtonLocate from '@/components/ButtonLocate';
+import { ButtonLocate, PlaneSheet } from '@/features/flight';
 import { Button } from '@/shared/ui/button';
 import Search from '@/components/Search';
-import PlaneSheet from '@/components/PlaneSheet';
 import useAirport from '@/services/useAirport';
 import usePanel from '@/hooks/usePanel';
 import Panel from '@/components/Panel';

@@ -1,4 +1,4 @@
-import type { PathPoint } from '@/services/flightPath';
+import type { PathPoint } from '../model/path';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import { create } from 'zustand';
 import { unfollow } from '@/shared/map/view';

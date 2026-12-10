@@ -1,10 +1,9 @@
-import useClickedPlane from '@/hooks/useClickedPlane';
+import { useClickedPlane, setPlaybackPath } from '@/features/flight';
 import { aircraftLayer, useCat021, connectTraffic, disconnectTraffic } from '@/features/traffic';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import axiosApi from '@/shared/api/http';
 import { mergeTracks, positionAt, type FlightSummary, type PlaybackTrack } from '@/utils/playback';
 import { create } from 'zustand';
-import { setPlaybackPath } from './flightPath';
 
 interface PlaybackState {
   active: boolean;

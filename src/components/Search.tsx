@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { SearchIcon } from 'lucide-react';
 import { useCat021 } from '@/features/traffic';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import { selectPlane } from '@/services/selectPlane';
+import { selectPlane } from '@/features/flight';
 import { findFlight, searchPlanes } from '@/utils/planeFilter';
 
 const MAX_RESULTS = 8;

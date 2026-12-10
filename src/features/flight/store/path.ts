@@ -1,12 +1,10 @@
-import useClickedPlane from '@/hooks/useClickedPlane';
+import useClickedPlane from './selection';
 import { GROUND_DELAY } from '@/features/traffic/model/interpolator';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import pathLayer from '@/lib/map/layer/pathLayer';
-import axiosApi from '@/shared/api/http';
+import pathLayer from '../map/pathLayer';
+import type { PathPoint } from '../model/path';
+import { fetchPath } from '../api';
 import { flightLevelToMeters } from '@/shared/lib/geo';
-
-/** [longitude, latitude, flightLevel, unixMs] */
-export type PathPoint = [number, number, number, number];
 
 // The path of the clicked aircraft, oldest point first
 let selected: string | undefined;
@@ -29,7 +27,7 @@ export async function loadPath() {
   if (!icaoAddress || playback) return;
 
   try {
-    const { data } = await axiosApi.get<PathPoint[]>('/tracks', { params: { icao: icaoAddress } });
+    const data = await fetchPath(icaoAddress);
 
     // Another aircraft may have been clicked while this was loading
     if (icaoAddress !== selected) return;

@@ -1,4 +1,4 @@
-import type { RoutePoint } from '@/utils/flightRoute';
+import type { RoutePoint } from '../model/flightRoute';
 import { ArcType, Cartesian2, Cartesian3, Color } from '@cesium/core';
 import {
   GeometryInstance,

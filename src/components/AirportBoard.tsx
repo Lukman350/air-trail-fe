@@ -1,10 +1,10 @@
 import useAirport, { type Airport } from '@/services/useAirport';
 import { useCat021 } from '@/features/traffic';
 import useRoutes from '@/services/useRoutes';
-import { selectPlane } from '@/services/selectPlane';
+import { selectPlane } from '@/features/flight';
 import { airportTraffic, type Traffic } from '@/utils/airportTraffic';
-import type { LatLon } from '@/utils/flightProgress';
-import { formatDuration } from '@/utils/flightTimes';
+import type { LatLon } from '@/features/flight/model/flightProgress';
+import { formatDuration } from '@/features/flight/model/flightTimes';
 import { useEffect, useState } from 'react';
 import { cn } from '@/shared/lib/cn';
 

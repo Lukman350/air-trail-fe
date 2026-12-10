@@ -1,5 +1,5 @@
 import { WebSocketClient } from '@/shared/api/websocket';
-import { loadPath, updatePath } from '@/services/flightPath';
+import { loadPath, updatePath } from '@/features/flight';
 import type { BBox, Cat021, Cat021Message } from './model/cat021';
 import useCat021 from './store';
 

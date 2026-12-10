@@ -1,5 +1,5 @@
-import type { AftnResponse } from '@/hooks/usePlaneSheet';
-import type { PathPoint } from '@/services/flightPath';
+import type { AftnResponse } from './aftn';
+import type { PathPoint } from './path';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import type { FlightProgress } from './flightProgress';
 

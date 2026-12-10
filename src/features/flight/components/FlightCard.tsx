@@ -1,16 +1,8 @@
 import { Plane, PlaneLanding, PlaneTakeoff, TowerControl, type LucideIcon } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
-import { Skeleton } from '@/shared/ui/skeleton';
-import useClickedPlane from '@/hooks/useClickedPlane';
-import useWaypoint from '@/hooks/useWaypoint';
-import routeLayer from '@/lib/map/layer/routeLayer';
-import { indexWaypoints, routePoints } from '@/utils/flightRoute';
-import usePlaneSheet from '@/hooks/usePlaneSheet';
-import useAirport from '@/services/useAirport';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import type { FlightPhase } from '@/utils/flightPhase';
-import { findLeg, getFlightProgress, type LatLon } from '@/utils/flightProgress';
-import { formatDuration, formatPlan, formatTimeZone, getDelay, getFlightTimes, timeOf } from '@/utils/flightTimes';
+import type { FlightPhase } from '../model/flightPhase';
+import { formatDuration, formatTimeZone, getDelay } from '../model/flightTimes';
+import useFlightRoute from '../hooks/useFlightRoute';
 
 const phaseIcons: Record<FlightPhase, LucideIcon> = {
   'On ground': TowerControl,
@@ -50,77 +42,10 @@ function TimeRow({ label, time, timeZone = 'UTC', delay }: TimeRowProps) {
   );
 }
 
-/** The shape of FlightCard while the flight plan or route loads. */
-export function FlightCardSkeleton() {
-  return (
-    <div className="my-4" role="status" aria-label="Loading flight">
-      <div className="grid grid-cols-2 gap-px">
-        <Skeleton className="h-[88px] rounded-none" />
-        <Skeleton className="h-[88px] rounded-none" />
-        {[0, 1, 2, 3].map((row) => (
-          <Skeleton key={row} className="h-9 rounded-none" />
-        ))}
-      </div>
-      <Skeleton className="mx-2.5 mt-4 h-1" />
-      <div className="mt-3 flex justify-between">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-3 w-20" />
-      </div>
-    </div>
-  );
-}
-
 /** Where a flight comes from and goes to, its times, progress and flight plan. */
 export default function FlightCard({ plane, phase }: { plane: Cat021; phase: FlightPhase }) {
-  const { path } = useClickedPlane();
-  const { aftn, usualRoute } = usePlaneSheet();
-  const { airports, worldAirports } = useAirport();
-
-  const getPosition = (code = ''): LatLon | undefined => {
-    const airport = worldAirports?.[code];
-
-    return airport && [airport[0], airport[1]];
-  };
-
-  const position: LatLon = [plane.latitude, plane.longitude];
-  const plannedDeparture = plane.fpDep || aftn?.departure;
-  const plannedDestination = plane.fpDest || aftn?.destination;
-  const leg = plannedDeparture || plannedDestination || !usualRoute ? undefined : findLeg(usualRoute, getPosition, position, plane.heading);
-  const [departure, destination] = leg ?? [plannedDeparture, plannedDestination];
-
-  // The flight plan can be of another flight than fpDep and fpDest
-  const plan = aftn && aftn.departure === departure && aftn.destination === destination ? aftn : null;
-  const from = getPosition(departure);
-  const to = getPosition(destination);
-  const progress = from && to && getFlightProgress(from, to, position);
-  const now = timeOf(plane);
-  const times = getFlightTimes(plane, path, plan, progress, now);
+  const { leg, plan, origin, target, progress, times, now, planSummary } = useFlightRoute(plane);
   const PhaseIcon = phaseIcons[phase];
-
-  const waypoints = useWaypoint((state) => state.waypoints);
-  const waypointIndex = useMemo(() => indexWaypoints(waypoints), [waypoints]);
-  // As text, so the line is only drawn again when a point changes
-  const routeKey = JSON.stringify(from && to ? routePoints(plan?.route ?? '', waypointIndex, [...from, departure ?? ''], [...to, destination ?? '']) : []);
-
-  useEffect(() => {
-    const { waypoints, fetchWaypoints } = useWaypoint.getState();
-    if (plan?.route.trim() && !waypoints.length) fetchWaypoints().catch((err) => console.warn('Failed to fetch waypoints', err));
-  }, [plan?.route]);
-
-  useEffect(() => {
-    routeLayer.set(JSON.parse(routeKey));
-    return () => routeLayer.set([]);
-  }, [routeKey]);
-
-  const getAirport = (code: string | undefined, planName?: string) => {
-    const [, , iata, city, timeZone] = worldAirports?.[code ?? ''] ?? [];
-
-    return { code: iata || code || 'N/A', city, timeZone, name: airports?.find((airport) => airport.code === code)?.name || planName };
-  };
-
-  const origin = getAirport(departure, plan?.departure_airport?.airport_name);
-  const target = getAirport(destination, plan?.destination_airport?.airport_name);
-  const planSummary = plan && formatPlan(plan);
 
   return (
     <div className="my-4 text-xs">

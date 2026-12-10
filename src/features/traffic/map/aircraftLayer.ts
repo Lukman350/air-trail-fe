@@ -1,4 +1,4 @@
-import useClickedPlane from '@/hooks/useClickedPlane';
+import { useClickedPlane, pathLayer } from '@/features/flight';
 import useFilter from '@/hooks/useFilter';
 import type { Cat021 } from '../model/cat021';
 import { flightLevelToMeters, toRad } from '@/shared/lib/geo';
@@ -11,7 +11,6 @@ import { Cartesian2, Cartesian3, Color, DistanceDisplayCondition, Ellipsoid, Ell
 import { BillboardCollection, HorizontalOrigin, LabelCollection, LabelStyle, SceneTransforms, VerticalOrigin, type Billboard, type Label, type Scene } from '@cesium/engine';
 import useMap, { requestRender } from '@/shared/map/useMap';
 import { follow } from '@/shared/map/view';
-import pathLayer from '@/lib/map/layer/pathLayer';
 
 const ICON_SIZE = 30;
 const VEHICLE_SIZE = 20;

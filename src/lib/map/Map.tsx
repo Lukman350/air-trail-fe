@@ -6,11 +6,8 @@ import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';
 import { aircraftLayer, useCat021 } from '@/features/traffic';
 import airportLayer, { getAirportPosition } from './layer/airportLayer';
-import pathLayer from './layer/pathLayer';
-import routeLayer from './layer/routeLayer';
+import { pathLayer, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
 import AirportBalloon from '@/components/AirportBalloon';
-import { selectPlane } from '@/services/selectPlane';
-import useClickedPlane from '@/hooks/useClickedPlane';
 import useAirport, { type Airport } from '@/services/useAirport';
 
 export default function Map() {

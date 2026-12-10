@@ -1,6 +1,6 @@
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import { findLeg, getFlightProgress, type LatLon } from './flightProgress';
-import { getFlightTimes, timeOf } from './flightTimes';
+import { findLeg, getFlightProgress, type LatLon } from '@/features/flight/model/flightProgress';
+import { getFlightTimes, timeOf } from '@/features/flight/model/flightTimes';
 
 export interface Traffic {
   plane: Cat021;

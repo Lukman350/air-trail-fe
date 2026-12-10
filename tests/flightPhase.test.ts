@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import type { PathPoint } from '@/services/flightPath';
+import type { PathPoint } from '@/features/flight/model/path';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import { getFlightPhase } from '@/utils/flightPhase';
+import { getFlightPhase } from '@/features/flight/model/flightPhase';
 
 const NOW = 1_800_000_000_000;
 

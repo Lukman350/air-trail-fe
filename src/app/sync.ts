@@ -1,7 +1,7 @@
 // Links between features that react to each other. Loaded by App, after every feature has initialised,
 // so no feature has to import another one at load time.
 import { useCat021 } from '@/features/traffic';
-import useClickedPlane from '@/hooks/useClickedPlane';
+import { useClickedPlane } from '@/features/flight';
 
 // The selected plane follows its newest report
 useCat021.subscribe(({ aircrafts }) => {
