@@ -1,14 +1,18 @@
-import { Camera, CesiumWidget, Credit, CreditDisplay, ImageryLayer, OpenStreetMapImageryProvider } from '@cesium/engine';
+import { Camera, CesiumWidget, Credit, CreditDisplay, ImageryLayer } from '@cesium/engine';
 import { create } from 'zustand';
 import { IndonesiaBound } from '@/shared/map/view';
+import { BASE_MAPS, loadBaseMap, saveBaseMap, type BaseMapId } from '@/shared/map/baseMaps';
 
 interface MapStore {
   map?: CesiumWidget;
+  baseMap: BaseMapId;
   initMap: (mapElement: HTMLDivElement) => void;
+  setBaseMap: (id: BaseMapId) => void;
 }
 
 const useMap = create<MapStore>((set, get) => ({
   map: undefined,
+  baseMap: loadBaseMap(),
   initMap: (mapElement) => {
     // The layers live as long as the page, so the map does too
     if (get().map) return;
@@ -20,14 +24,8 @@ const useMap = create<MapStore>((set, get) => ({
     CreditDisplay.cesiumCredit = new Credit('<a href="https://cesium.com/cesiumjs/" target="_blank">CesiumJS</a>', true);
 
     const map = new CesiumWidget(mapElement, {
-      // OpenStreetMap instead of Cesium's default imagery, which needs a Cesium ion token
-      baseLayer: new ImageryLayer(
-        new OpenStreetMapImageryProvider({
-          url: 'https://tile.openstreetmap.org/',
-          // OpenStreetMap requires this to be visible on the map
-          credit: new Credit('© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>', true),
-        })
-      ),
+      // Instead of Cesium's default imagery, which needs a Cesium ion token
+      baseLayer: new ImageryLayer(BASE_MAPS[get().baseMap].createProvider()),
       // Draw only when something changed; the layers call requestRender
       requestRenderMode: true,
       maximumRenderTimeChange: Infinity,
@@ -50,6 +48,17 @@ const useMap = create<MapStore>((set, get) => ({
     );
 
     set({ map });
+  },
+  setBaseMap: (id) => {
+    const { map } = get();
+    saveBaseMap(id);
+    set({ baseMap: id });
+    if (!map) return;
+
+    const old = map.imageryLayers.get(0);
+    map.imageryLayers.add(new ImageryLayer(BASE_MAPS[id].createProvider()), 0);
+    map.imageryLayers.remove(old);
+    map.scene.requestRender();
   },
 }));
 
