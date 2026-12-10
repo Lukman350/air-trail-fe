@@ -4,7 +4,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { Button } from '@/shared/ui/button';
 import { getEmergency } from '@/features/traffic/model/emergency';
 import { useAirport } from '@/features/airport';
-import usePanel from '@/app/panels/usePanel';
+import { useDock } from '@/shared/lib/dock';
+import { DESKTOP } from '@/shared/lib/useMediaQuery';
 import { usePlayback } from '@/features/playback';
 import usePlaneSheet from '../store/sheet';
 import useClickedPlane from '../store/selection';
@@ -32,11 +33,9 @@ export default function PlaneSheet() {
   const openPlayback = () => {
     if (!plane) return;
     usePlayback.getState().pickFlight(plane);
-    const { panels, togglePanel } = usePanel.getState();
-    const panel = panels.find(({ title }) => title === 'Playback');
-    if (panel && !panel.opened) togglePanel(panel);
+    useDock.getState().show('playback');
     // On a phone the sheet covers the panel
-    if (!matchMedia('(min-width: 640px)').matches) planeSheet.closeSheet();
+    if (!matchMedia(DESKTOP).matches) planeSheet.closeSheet();
   };
 
   useEffect(() => {

@@ -34,9 +34,9 @@ export default function Search() {
   });
 
   return (
-    <div className="absolute left-4 top-4 z-[1000] w-72 max-w-[calc(100vw-2rem)] rounded bg-background shadow-lg">
+    <div className={`absolute left-1/2 top-4 z-[1000] w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 border border-line bg-white shadow-lg ${query.trim() ? 'rounded-2xl' : 'rounded-full'}`}>
       <form
-        className="flex items-center gap-2 px-3"
+        className="flex items-center gap-2 px-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (results[0]) select(results[0]);
@@ -53,11 +53,11 @@ export default function Search() {
         />
       </form>
       {query.trim() && planes.length > 0 && (
-        <ul className="border-t py-1 text-sm">
+        <ul className="border-t border-line py-1 text-sm">
           {results.map((plane) => (
             <li key={plane.icaoAddress}>
               <button type="button" className="flex w-full cursor-pointer justify-between px-3 py-1.5 hover:bg-accent focus-visible:bg-accent" onClick={() => select(plane)}>
-                <span className="font-medium">{plane.callsign?.trim() || 'N/A'}</span>
+                <span className="font-mono font-medium">{plane.callsign?.trim() || 'N/A'}</span>
                 <span className="text-muted-foreground">{plane.vehicle ? 'Vehicle' : [plane.registration, plane.aircraftType].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
