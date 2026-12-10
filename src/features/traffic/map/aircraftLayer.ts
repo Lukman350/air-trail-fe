@@ -153,7 +153,7 @@ const aircraftLayer = {
         label: group.labels.add({
           id: icaoAddress,
           position,
-          font: 'bold 14px Ubuntu, sans-serif',
+          font: 'bold 14px "IBM Plex Sans", sans-serif',
           style: LabelStyle.FILL_AND_OUTLINE,
           outlineColor: Color.BLACK,
           outlineWidth: 3,

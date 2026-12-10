@@ -53,7 +53,7 @@ const routeLayer = {
           labels.add({
             position,
             text: name,
-            font: 'bold 11px Ubuntu, sans-serif',
+            font: 'bold 11px "IBM Plex Sans", sans-serif',
             fillColor: COLOR,
             outlineColor: Color.WHITE,
             outlineWidth: 3,
