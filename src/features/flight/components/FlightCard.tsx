@@ -42,9 +42,9 @@ function TimeRow({ label, time, timeZone = 'UTC', delay }: TimeRowProps) {
   );
 }
 
-/** Where a flight comes from and goes to, its times, progress and flight plan. */
+/** Where a flight comes from and goes to, its times and progress. The flight plan has its own tab. */
 export default function FlightCard({ plane, phase }: { plane: Cat021; phase: FlightPhase }) {
-  const { leg, plan, origin, target, progress, times, now, planSummary } = useFlightRoute(plane);
+  const { leg, origin, target, progress, times, now } = useFlightRoute(plane);
   const PhaseIcon = phaseIcons[phase];
 
   return (
@@ -52,13 +52,13 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
       <div className="relative grid grid-cols-2 gap-px">
         {[origin, target].map(({ code, city, name, timeZone }, index) => (
           <div key={index} className="bg-muted px-2 pt-1 pb-2 text-center">
-            <h2 className="text-3xl font-semibold tracking-tight text-foreground">{code}</h2>
+            <h2 className="font-mono text-3xl font-semibold tracking-tight text-foreground">{code}</h2>
             <p className="font-semibold uppercase text-foreground">{city}</p>
             {name && name !== city && <p className="text-[11px]">{name}</p>}
             {timeZone && <p className="text-[11px]">{formatTimeZone(timeZone, now)}</p>}
           </div>
         ))}
-        <div className="absolute left-1/2 top-1 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-background text-amber-500">
+        <div className="absolute left-1/2 top-1 flex size-9 -translate-x-1/2 items-center justify-center rounded-full bg-background text-signal">
           {/* The cruise icon points up and to the right */}
           <PhaseIcon aria-hidden className={phase === 'Cruise' ? 'size-5 rotate-45' : 'size-5'} />
         </div>
@@ -76,7 +76,7 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
       {progress && (
         <>
           <div role="progressbar" aria-label="Flight progress" aria-valuenow={progress.percent} className="relative mx-2.5 mt-4 mb-2.5 h-1 rounded-full bg-muted">
-            <div className="h-full rounded-full bg-amber-500" style={{ width: `${progress.percent}%` }} />
+            <div className="h-full rounded-full bg-signal" style={{ width: `${progress.percent}%` }} />
             <Plane className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rotate-45 fill-foreground text-foreground" style={{ left: `${progress.percent}%` }} />
           </div>
           <div className="flex justify-between">
@@ -91,14 +91,6 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
       )}
 
       {leg && <p className="mt-2 italic">No flight plan. This is the usual route of {plane.callsign}.</p>}
-
-      {plan && (planSummary || plan.route.trim()) && (
-        <div className="mt-3">
-          <h3 className="font-semibold text-foreground">Flight plan</h3>
-          <p>{planSummary}</p>
-          <p className="font-mono text-[11px] break-words">{plan.route}</p>
-        </div>
-      )}
     </div>
   );
 }

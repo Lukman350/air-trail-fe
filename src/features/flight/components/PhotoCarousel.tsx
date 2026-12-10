@@ -32,14 +32,14 @@ interface PhotoCarouselProps {
 /** Photos of the aircraft from JetPhotos, with credits. */
 export default function PhotoCarousel({ registration, photos, loading }: PhotoCarouselProps) {
   return (
-    <Carousel className="w-full relative mt-4">
+    <Carousel className="w-full relative">
       <CarouselContent className="m-0">
         {loading ? (
-          <Skeleton className="h-[200px] w-full rounded" />
+          <Skeleton className="h-[200px] w-full rounded-none" />
         ) : photos.length > 0 ? (
           photos.map((image) => (
-            <CarouselItem key={image.Image} className="relative h-[200px] m-0 px-2">
-              <div className="relative shadow-lg">
+            <CarouselItem key={image.Image} className="relative h-[200px] m-0 p-0">
+              <div className="relative">
                 <Photo src={image.Image} alt={`${registration}'s Photo`} />
                 <div className="flex justify-between items-center w-full absolute bottom-2 px-2 bg-gradient-to-r from-slate-900 to-slate-100/0">
                   <p className="text-white font-light text-xs truncate w-full">&copy; {image.Photographer}</p>
@@ -51,14 +51,14 @@ export default function PhotoCarousel({ registration, photos, loading }: PhotoCa
         ) : (
           <CarouselItem className="h-[200px] flex items-center justify-center m-0 p-0">
             <img src="/assets/images/default-photo.jpg" alt="No Image" />
-            <h4 className="scroll-m-20 text-xl font-semibold tracking-tight absolute bottom-4">No Photos Available</h4>
+            <p className="absolute bottom-4 text-sm text-muted-foreground">No photos of this aircraft</p>
           </CarouselItem>
         )}
       </CarouselContent>
       {photos.length > 0 && (
         <>
-          <CarouselPrevious className="absolute -left-2 top-1/2 bottom-1/2" />
-          <CarouselNext className="absolute -right-2 top-1/2 bottom-1/2" />
+          <CarouselPrevious className="absolute left-2 top-1/2 bottom-1/2" />
+          <CarouselNext className="absolute right-2 top-1/2 bottom-1/2" />
         </>
       )}
     </Carousel>
