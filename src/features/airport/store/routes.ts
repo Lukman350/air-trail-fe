@@ -1,4 +1,4 @@
-import axiosApi from '@/shared/api/http';
+import { fetchRoutes as requestRoutes } from '../api';
 import { create } from 'zustand';
 
 interface RoutesState {
@@ -23,7 +23,7 @@ const useRoutes = create<RoutesState>()((set, get) => ({
     for (let i = 0; i < missing.length; i += BATCH) {
       const batch = missing.slice(i, i + BATCH);
       try {
-        const { data } = await axiosApi.get<Record<string, string[]>>('/routes', { params: { callsigns: batch.join(',') } });
+        const data = await requestRoutes(batch);
         set(({ routes }) => ({ routes: { ...routes, ...data } }));
       } catch (err) {
         console.warn('Failed to load usual routes', err);

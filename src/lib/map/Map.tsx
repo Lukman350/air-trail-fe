@@ -5,10 +5,9 @@ import '@cesium/engine/Source/Widget/CesiumWidget.css';
 import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';
 import { aircraftLayer, useCat021 } from '@/features/traffic';
-import airportLayer, { getAirportPosition } from './layer/airportLayer';
+import { airportLayer, getAirportPosition, AirportBalloon, useAirport } from '@/features/airport';
 import { pathLayer, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
-import AirportBalloon from '@/components/AirportBalloon';
-import useAirport, { type Airport } from '@/services/useAirport';
+import type { Airport } from '@/features/airport';
 
 export default function Map() {
   const mapElement = useRef<HTMLDivElement>(null);

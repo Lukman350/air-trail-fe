@@ -3,7 +3,7 @@ import { Crosshair, History } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/shared/ui/sheet';
 import { Button } from '@/shared/ui/button';
 import { getEmergency } from '@/features/traffic/model/emergency';
-import useAirport from '@/services/useAirport';
+import { useAirport } from '@/features/airport';
 import usePanel from '@/hooks/usePanel';
 import usePlayback from '@/services/usePlayback';
 import usePlaneSheet from '../store/sheet';

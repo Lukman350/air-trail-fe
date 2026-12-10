@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { SceneTransforms, type CesiumWidget } from '@cesium/engine';
-import LabelAirport from './LabelAirport';
-import type { Airport } from '@/services/useAirport';
-import { getAirportPosition } from '@/lib/map/layer/airportLayer';
+import AirportCard from './AirportCard';
+import type { Airport } from '../model/airport';
+import { getAirportPosition } from '../map/airportLayer';
 
 interface Props {
   map: CesiumWidget;
@@ -36,7 +36,7 @@ export default function AirportBalloon({ map, airport }: Props) {
 
   return (
     <div ref={element} className="absolute left-0 top-0 z-20">
-      <LabelAirport airport={airport} />
+      <AirportCard airport={airport} />
     </div>
   );
 }

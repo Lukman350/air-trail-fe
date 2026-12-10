@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import { airportTraffic } from '@/utils/airportTraffic';
+import { airportTraffic } from '@/features/airport/model/airportTraffic';
 import type { LatLon } from '@/features/flight/model/flightProgress';
 
 const airports: Record<string, LatLon> = { WIII: [-6.13, 106.66], WARR: [-7.38, 112.79], WADD: [-8.75, 115.17] };

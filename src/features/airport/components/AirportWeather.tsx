@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
-import axiosApi from '@/shared/api/http';
-import { describeWeather, visibilityKm, type Metar } from '@/utils/metar';
+import { fetchMetar } from '../api';
+import { describeWeather, visibilityKm, type Metar } from '../model/metar';
 import { cn } from '@/shared/lib/cn';
 import { Skeleton } from '@/shared/ui/skeleton';
 
@@ -22,9 +22,8 @@ export default function AirportWeather({ code }: { code: string }) {
     let active = true;
     setMetar(undefined);
 
-    axiosApi
-      .get<Metar>(`/metar?icao=${encodeURIComponent(code)}`)
-      .then(({ data }) => active && setMetar(data))
+    fetchMetar(code)
+      .then((data) => active && setMetar(data))
       .catch(() => active && setMetar(null));
 
     return () => {

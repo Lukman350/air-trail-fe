@@ -1,4 +1,5 @@
-import useAirport, { type Airport } from '@/services/useAirport';
+import useAirport from '../store/airports';
+import type { Airport } from '../model/airport';
 import AirportBoard from './AirportBoard';
 import AirportWeather from './AirportWeather';
 
@@ -6,7 +7,7 @@ import AirportWeather from './AirportWeather';
 const titleCase = (text: string) => text.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase());
 
 /** An airport's codes, name and local time, with the aircraft flying to and from it. */
-export default function LabelAirport({ airport }: { airport: Airport }) {
+export default function AirportCard({ airport }: { airport: Airport }) {
   const worldAirports = useAirport((state) => state.worldAirports);
   const [, , iata, city, timeZone] = worldAirports?.[airport.code] ?? [];
   const localTime = timeZone && new Date().toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });

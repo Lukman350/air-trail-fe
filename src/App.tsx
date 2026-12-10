@@ -4,7 +4,7 @@ import './app/sync';
 import { ButtonLocate, PlaneSheet } from '@/features/flight';
 import { Button } from '@/shared/ui/button';
 import Search from '@/components/Search';
-import useAirport from '@/services/useAirport';
+import { useAirport } from '@/features/airport';
 import usePanel from '@/hooks/usePanel';
 import Panel from '@/components/Panel';
 import Map from './lib/map/Map';

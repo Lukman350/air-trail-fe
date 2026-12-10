@@ -1,8 +1,9 @@
-import useAirport, { type Airport } from '@/services/useAirport';
-import { useCat021 } from '@/features/traffic';
-import useRoutes from '@/services/useRoutes';
-import { selectPlane } from '@/features/flight';
-import { airportTraffic, type Traffic } from '@/utils/airportTraffic';
+import useAirport from '../store/airports';
+import type { Airport } from '../model/airport';
+import { useCat021 } from '@/features/traffic/index';
+import useRoutes from '../store/routes';
+import { selectPlane } from '@/features/flight/index';
+import { airportTraffic, type Traffic } from '../model/airportTraffic';
 import type { LatLon } from '@/features/flight/model/flightProgress';
 import { formatDuration } from '@/features/flight/model/flightTimes';
 import { useEffect, useState } from 'react';

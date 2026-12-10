@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import useAirport from '@/services/useAirport';
+import { useAirport } from '@/features/airport';
 import useClickedPlane from '../store/selection';
 import usePlaneSheet from '../store/sheet';
 import useWaypoint from '../store/waypoints';

@@ -1,5 +1,5 @@
 import icon from '@/assets/icons/airport.svg';
-import type { Airport } from '@/services/useAirport';
+import type { Airport } from '../model/airport';
 import { Cartesian3 } from '@cesium/core';
 import { BillboardCollection } from '@cesium/engine';
 import { requestRender } from '@/shared/map/useMap';

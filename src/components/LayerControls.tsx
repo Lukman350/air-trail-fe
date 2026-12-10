@@ -4,7 +4,7 @@ import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { useState } from 'react';
 import { aircraftLayer, vehicleLayer } from '@/features/traffic';
-import airportLayer from '@/lib/map/layer/airportLayer';
+import { airportLayer } from '@/features/airport';
 
 function useVisible(layer: { visible: boolean }) {
   const [visible, setVisible] = useState(layer.visible);
