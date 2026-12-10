@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import { findFlight, getAirline, HELICOPTERS, matchesFilter, searchPlanes } from '@/utils/planeFilter';
+import { findFlight, getAirline, HELICOPTERS, matchesFilter, searchPlanes } from '@/features/filter/model/planeFilter';
 
 const plane = (icaoAddress: string, callsign: string | null, registration: string | null, aircraftType: string | null, flightLevel: number) =>
   ({ icaoAddress, callsign, registration, aircraftType, flightLevel }) as Cat021;

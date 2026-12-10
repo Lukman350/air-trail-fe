@@ -1,4 +1,4 @@
-import type { PlaneFilter } from '@/utils/planeFilter';
+import type { PlaneFilter } from './model/planeFilter';
 import { create } from 'zustand';
 
 export const NO_FILTER: PlaneFilter = { airline: '', type: '', minAltitude: '', maxAltitude: '' };

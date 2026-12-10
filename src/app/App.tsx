@@ -1,13 +1,13 @@
 import { connectTraffic, EmergencyAlert } from '@/features/traffic';
 import { useEffect } from 'react';
-import './app/sync';
+import './sync';
 import { ButtonLocate, PlaneSheet } from '@/features/flight';
 import { Button } from '@/shared/ui/button';
-import Search from '@/components/Search';
+import { Search } from '@/features/search';
 import { useAirport } from '@/features/airport';
-import usePanel from '@/hooks/usePanel';
-import Panel from '@/components/Panel';
-import Map from './lib/map/Map';
+import usePanel from '@/app/panels/usePanel';
+import Panel from '@/app/panels/Panel';
+import MapView from './MapView';
 
 function App() {
   const { fetchAirport } = useAirport();
@@ -23,7 +23,7 @@ function App() {
 
   return (
     <>
-      <Map />
+      <MapView />
       <Search />
       <EmergencyAlert />
       <ButtonLocate />

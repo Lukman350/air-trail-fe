@@ -1,5 +1,5 @@
-import type { IPanel } from '@/hooks/usePanel';
-import usePanel from '@/hooks/usePanel';
+import type { IPanel } from '@/app/panels/usePanel';
+import usePanel from '@/app/panels/usePanel';
 import { X } from 'lucide-react';
 
 interface PanelProps {

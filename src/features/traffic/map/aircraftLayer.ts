@@ -1,11 +1,11 @@
 import { useClickedPlane, pathLayer } from '@/features/flight';
-import useFilter from '@/hooks/useFilter';
+import { useFilter } from '@/features/filter';
 import type { Cat021 } from '../model/cat021';
 import { flightLevelToMeters, toRad } from '@/shared/lib/geo';
 import { getIcons, type AircraftIcon } from '../model/icons';
 import { getEmergency } from '../model/emergency';
 import { withoutOverlap } from '@/shared/lib/labels';
-import { matchesFilter } from '@/utils/planeFilter';
+import { matchesFilter } from '@/features/filter/model/planeFilter';
 import { rotors } from '../model/rotors';
 import { Cartesian2, Cartesian3, Color, DistanceDisplayCondition, Ellipsoid, EllipsoidalOccluder, NearFarScalar } from '@cesium/core';
 import { BillboardCollection, HorizontalOrigin, LabelCollection, LabelStyle, SceneTransforms, VerticalOrigin, type Billboard, type Label, type Scene } from '@cesium/engine';

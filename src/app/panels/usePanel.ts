@@ -1,4 +1,4 @@
-import { PANEL_LIST } from '@/utils/contants';
+import { PANEL_LIST } from '@/app/panels/panels';
 import { type LucideProps } from 'lucide-react';
 import { create } from 'zustand';
 

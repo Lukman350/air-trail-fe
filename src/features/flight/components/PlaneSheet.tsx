@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { Button } from '@/shared/ui/button';
 import { getEmergency } from '@/features/traffic/model/emergency';
 import { useAirport } from '@/features/airport';
-import usePanel from '@/hooks/usePanel';
+import usePanel from '@/app/panels/usePanel';
 import { usePlayback } from '@/features/playback';
 import usePlaneSheet from '../store/sheet';
 import useClickedPlane from '../store/selection';

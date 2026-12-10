@@ -9,7 +9,7 @@ import { airportLayer, getAirportPosition, AirportBalloon, useAirport } from '@/
 import { pathLayer, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
 import type { Airport } from '@/features/airport';
 
-export default function Map() {
+export default function MapView() {
   const mapElement = useRef<HTMLDivElement>(null);
   const { map, initMap } = useMap();
   const { airports } = useAirport();

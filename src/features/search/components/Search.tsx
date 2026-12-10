@@ -3,7 +3,7 @@ import { SearchIcon } from 'lucide-react';
 import { useCat021 } from '@/features/traffic';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import { selectPlane } from '@/features/flight';
-import { findFlight, searchPlanes } from '@/utils/planeFilter';
+import { findFlight, searchPlanes } from '@/features/filter/model/planeFilter';
 
 const MAX_RESULTS = 8;
 const MAX_RANGE = 500_000;

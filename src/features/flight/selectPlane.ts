@@ -5,7 +5,7 @@ import type { Cat021 } from '@/features/traffic/model/cat021';
 import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';
 import { flightLevelToMeters } from '@/shared/lib/geo';
-import { getFlightId } from '@/utils/planeFilter';
+import { getFlightId } from '@/features/filter/model/planeFilter';
 import { Cartesian3 } from '@cesium/core';
 
 /** Opens the details of a plane and centers it, zooming in when the map is further away than maxRange metres. */

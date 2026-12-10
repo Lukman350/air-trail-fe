@@ -1,6 +1,6 @@
-import useFilter, { NO_FILTER } from '@/hooks/useFilter';
+import useFilter, { NO_FILTER } from '../store';
 import { useCat021 } from '@/features/traffic';
-import { getAirline, HELICOPTERS, matchesFilter } from '@/utils/planeFilter';
+import { getAirline, HELICOPTERS, matchesFilter } from '../model/planeFilter';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 
