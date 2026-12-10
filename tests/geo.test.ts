@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
 import { altitudeColor, countPassed } from '@/shared/lib/geo';
 
-test('colours altitude from white on the ground to red at the top', () => {
-  expect([-50, 99].map(altitudeColor)).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
-  expect(altitudeColor(100)).toBe('rgb(255, 255, 0)');
-  expect(altitudeColor(500)).toBe('rgb(128, 255, 0)');
-  expect(altitudeColor(1000)).toBe('rgb(0, 255, 0)');
-  expect(altitudeColor(10000)).toBe('rgb(149, 0, 255)');
-  expect([13000, 15000].map(altitudeColor)).toEqual(['rgb(255, 0, 0)', 'rgb(255, 0, 0)']);
+test('colours altitude from grey on the ground to red at the top, dark enough for a light map', () => {
+  expect([-50, 99].map(altitudeColor)).toEqual(['rgb(107, 127, 140)', 'rgb(107, 127, 140)']);
+  expect(altitudeColor(100)).toBe('rgb(214, 160, 0)');
+  expect(altitudeColor(500)).toBe('rgb(130, 160, 34)');
+  expect(altitudeColor(1000)).toBe('rgb(46, 160, 67)');
+  expect(altitudeColor(10000)).toBe('rgb(124, 58, 237)');
+  expect([13000, 15000].map(altitudeColor)).toEqual(['rgb(214, 40, 40)', 'rgb(214, 40, 40)']);
 });
 
 test('leaves out path points that are still ahead of the aircraft', () => {

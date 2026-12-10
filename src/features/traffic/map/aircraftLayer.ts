@@ -18,11 +18,12 @@ const VEHICLE_SIZE = 20;
 const HELICOPTER_SIZE = 44;
 // Degrees per millisecond. Much faster, and the blades seem to stand still or turn back.
 const ROTOR_SPEED = 0.3;
-const YELLOW = Color.fromCssColorString('#fcd34d');
-const CYAN = Color.fromCssColorString('#67e8f9');
-const RED = Color.fromCssColorString('#f87171');
+// Day chart colours, as in index.css
+const INK = Color.fromCssColorString('#1d3557');
+const VEHICLE = Color.fromCssColorString('#5c7c8a');
+const SIGNAL = Color.fromCssColorString('#e8590c');
 // Squawking an emergency
-const ORANGE = Color.fromCssColorString('#fb923c');
+const EMERGENCY = Color.fromCssColorString('#d62828');
 
 // From this distance in metres, icons shrink and callsigns are hidden
 const FAR = 1_500_000;
@@ -111,7 +112,7 @@ function updateStyle(icaoAddress?: string) {
 
   if (!shapes) return;
 
-  shapes.billboard.color = shapes.label.fillColor = icaoAddress === selected ? RED : shapes.emergency ? ORANGE : shapes.group === vehicleLayer ? CYAN : YELLOW;
+  shapes.billboard.color = shapes.label.fillColor = icaoAddress === selected ? SIGNAL : shapes.emergency ? EMERGENCY : shapes.group === vehicleLayer ? VEHICLE : INK;
   if (icaoAddress !== selected) shapes.billboard.eyeOffset = shapes.label.eyeOffset = Cartesian3.ZERO;
   shapes.billboard.scale = icaoAddress === hovered ? 1.25 : 1;
   if (shapes.rotor) {
@@ -155,7 +156,7 @@ const aircraftLayer = {
           position,
           font: 'bold 14px "IBM Plex Sans", sans-serif',
           style: LabelStyle.FILL_AND_OUTLINE,
-          outlineColor: Color.BLACK,
+          outlineColor: Color.WHITE,
           outlineWidth: 3,
           horizontalOrigin: HorizontalOrigin.CENTER,
           verticalOrigin: VerticalOrigin.BOTTOM,

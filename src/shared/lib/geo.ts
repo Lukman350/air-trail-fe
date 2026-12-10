@@ -44,18 +44,18 @@ export function countPassed(points: number[][], { latitude, longitude, heading, 
 
 // Metres and the colour there: yellow, green, light blue, blue, purple, red
 const ALTITUDE_COLORS: [number, number[]][] = [
-  [0, [255, 255, 0]],
-  [1000, [0, 255, 0]],
-  [2500, [0, 213, 255]],
-  [6000, [0, 64, 255]],
-  [10000, [149, 0, 255]],
-  [13000, [255, 0, 0]],
+  [0, [214, 160, 0]],
+  [1000, [46, 160, 67]],
+  [2500, [0, 150, 199]],
+  [6000, [29, 78, 216]],
+  [10000, [124, 58, 237]],
+  [13000, [214, 40, 40]],
 ];
 
-/** Flight path colour by altitude, like Flightradar24. */
+/** Flight path colour by altitude, like Flightradar24, but dark enough to read on the light map. */
 export function altitudeColor(meters: number) {
   // On or near the ground
-  if (meters < 100) return 'rgb(255, 255, 255)';
+  if (meters < 100) return 'rgb(107, 127, 140)';
 
   // Steps of 250 m, so level flight is one line
   const level = Math.min(Math.round(meters / 250) * 250, 13000);
