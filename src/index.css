@@ -55,7 +55,8 @@
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: #1d3557;
   --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: #6b7f8c;
+  /* Darker than the chart muted, for AA contrast at 12 px on white */
+  --muted-foreground: #5f7280;
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: #1d3557;
   --destructive: oklch(0.577 0.245 27.325);
@@ -120,17 +121,34 @@
   --color-line: #c5d3dc;
   --color-ink: #1d3557;
   --color-signal: #e8590c;
-  --color-muted-ink: #6b7f8c;
+  --color-muted-ink: #5f7280;
   --color-emergency: #d62828;
   --color-vehicle: #5c7c8a;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-sea text-foreground font-sans;
+  }
+}
+
+/* One visible focus for every control */
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

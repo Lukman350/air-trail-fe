@@ -4,6 +4,10 @@ import AirportCard from './AirportCard';
 import type { Airport } from '../model/airport';
 import { getAirportPosition } from '../map/airportLayer';
 
+// The search bar covers the top of the screen, and the dock the bottom
+const TOP = 72;
+const BOTTOM = 88;
+
 interface Props {
   map: CesiumWidget;
   airport: Airport;
@@ -21,11 +25,11 @@ export default function AirportBalloon({ map, airport }: Props) {
 
       if (!element.current || !point) return;
 
-      // Above the icon, else below it, else at the top of the screen
+      // Above the icon, else below it, else under the search bar
       const height = element.current.offsetHeight;
       const above = point.y - 15 - height;
       const below = point.y + 15;
-      const top = above >= 0 ? above : below + height <= window.innerHeight ? below : 0;
+      const top = above >= TOP ? above : below + height <= window.innerHeight - BOTTOM ? below : TOP;
       element.current.style.transform = `translate(${point.x}px, ${top}px) translate(-50%, 0)`;
     });
 

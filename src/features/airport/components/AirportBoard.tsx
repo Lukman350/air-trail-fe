@@ -45,7 +45,7 @@ export default function AirportBoard({ airport }: { airport: Airport }) {
 
   return (
     <div className="mt-4">
-      <div className="flex gap-5 border-b" role="tablist">
+      <div className="flex gap-5 border-b border-line" role="tablist">
         {Object.entries(TABS).map(([key, title]) => (
           <button
             key={key}
@@ -55,7 +55,7 @@ export default function AirportBoard({ airport }: { airport: Airport }) {
             onClick={() => setTab(key as keyof typeof TABS)}
             className={cn(
               '-mb-px cursor-pointer rounded-t-sm border-b-2 pb-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-              tab === key ? 'border-blue-700 font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+              tab === key ? 'border-signal font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
             {title} <span className="tabular-nums text-muted-foreground">{traffic[key as keyof typeof TABS].length}</span>
@@ -77,7 +77,7 @@ export default function AirportBoard({ airport }: { airport: Airport }) {
                   className="grid w-full cursor-pointer grid-cols-[4.75rem_1fr_auto] items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => selectPlane(item.plane, item.plane.onGround ? MAX_GROUND_RANGE : MAX_RANGE)}
                 >
-                  <span className="truncate font-medium">{item.plane.callsign.trim()}</span>
+                  <span className="truncate font-mono font-medium">{item.plane.callsign.trim()}</span>
                   <span className="truncate text-muted-foreground" title={city}>
                     {iata || item.airport}
                   </span>

@@ -29,13 +29,13 @@ Code is grouped by feature. `@/` maps to `src/`.
 
 | Path | Role |
 |---|---|
-| `src/app/` | `App.tsx` lays out the UI and connects the stream; `MapView.tsx` (clicks and hover); `sync.ts` (keeps the selected plane's data fresh); `panels/` (the side panels and their list) |
+| `src/app/` | `App.tsx` lays out the UI and connects the stream; `MapView.tsx` (clicks and hover); `sync.ts` (keeps the selected plane's data fresh); `dock/` (the bottom dock: live count, Filter, Layers, Playback and About, opening a popover on desktop and a bottom sheet on phones); `About.tsx` |
 | `src/features/traffic/` | Live aircraft: `socket.ts` (WebSocket), `store.ts` (`useCat021`), `map/aircraftLayer.ts`, `EmergencyAlert`; `model/` has `Cat021`, the interpolator, icons, rotors and emergency squawks |
 | `src/features/flight/` | The selected aircraft: `store/` (selection, sheet, path, waypoints), `selectPlane`, `api.ts`, `hooks/` (photos, flight plan, route), `PlaneSheet` and its parts, `map/` (path and route lines); `model/` has phase, progress, times, route and the AFTN types |
 | `src/features/airport/` | Airports: `store/` (airports, usual routes), `api.ts`, `map/airportLayer.ts`, the balloon (`AirportCard`, `AirportBoard`, `AirportWeather`); `model/` has the board rules and METAR words |
-| `src/features/playback/` | `store.ts` (state and actions), `loader.ts` (chunks), `clock.ts` (frames), `api.ts`, `PlaybackPanel` |
-| `src/features/search/`, `filter/`, `layers/` | `Search`; `FilterPanel`, `useFilter` and `model/planeFilter.ts` (search and filter rules); `LayerControls` |
-| `src/shared/` | No feature knowledge: `api/` (axios `http`, `websocket`), `map/` (`useMap`, `view.ts` camera), `lib/` (`geo`, `labels`, `cn`), `ui/` (shadcn) |
+| `src/features/playback/` | `store.ts` (state and actions), `loader.ts` (chunks), `clock.ts` (frames), `api.ts`, `PlaybackPanel` (choose what to play), `PlaybackBar` (replaces the dock while playing) |
+| `src/features/search/`, `filter/`, `layers/` | `Search`; `FilterPanel`, `useFilter` and `model/planeFilter.ts` (search and filter rules); `LayerControls` (layers and the base map) |
+| `src/shared/` | No feature knowledge: `api/` (axios `http`, `websocket`), `map/` (`useMap`, `view.ts` camera, `baseMaps.ts`), `lib/` (`geo`, `labels`, `cn`, `dock.ts` which panel of the dock is open, `useMediaQuery`), `ui/` (shadcn) |
 
 A feature has the parts it needs: `model/` (pure logic and types, no React, Zustand, axios or Cesium), `api.ts` (its backend calls), stores, `map/` (Cesium layers), `hooks/`, `components/`, and `index.ts`, its public API.
 
@@ -96,12 +96,13 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 
 ## Unused code
 
+The look is a light "day chart" (`docs/superpowers/specs/2026-12-10-ui-revamp-design.md`): colour tokens (`sea`, `land`, `line`, `ink`, `signal`, `emergency`, `vehicle`) are in `src/index.css`, and the map layers repeat them as Cesium colours. IBM Plex Sans for text, IBM Plex Mono for callsigns, codes and numbers. The default base map is OpenStreetMap toned down with `ImageryLayer` settings; CARTO's light map needs an API key. The choice is kept in `localStorage` (`air-trail.baseMap`).
+
 `useWaypoint` (`flight/store/waypoints.ts`) fetches `/waypoints` for the route line, but nothing draws the waypoints themselves.
 
 ## Known problems
 
 - The frontend sends no bounding box, and the backend does not filter by one.
-- In `LayerControls`, each checkbox sits inside an accordion button, so clicking it also toggles the accordion.
 
 ## Configuration
 

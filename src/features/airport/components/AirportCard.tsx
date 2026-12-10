@@ -19,11 +19,11 @@ export default function AirportCard({ airport }: { airport: Airport }) {
     .join(' and ');
 
   return (
-    <div className="w-72 max-w-[100vw] rounded-xl bg-card p-4 text-card-foreground shadow-lg ring-1 ring-black/5">
+    <div className="w-72 max-w-[100vw] rounded-md border border-line bg-white p-4 text-card-foreground shadow-lg">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="flex items-baseline gap-2">
-          <span className="text-3xl font-semibold leading-none tracking-tight">{iata || airport.code}</span>
-          {iata && <span className="text-xs text-muted-foreground">{airport.code}</span>}
+          <span className="font-mono text-3xl font-semibold leading-none tracking-tight">{iata || airport.code}</span>
+          {iata && <span className="font-mono text-xs text-muted-foreground">{airport.code}</span>}
         </h2>
         {localTime && (
           <span className="text-sm tabular-nums text-muted-foreground" title={`Local time (${timeZone})`}>
