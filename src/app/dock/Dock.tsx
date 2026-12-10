@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 import { useCat021 } from '@/features/traffic';
 import { FilterPanel } from '@/features/filter';
 import { LayerControls } from '@/features/layers';
-import { PlaybackPanel } from '@/features/playback';
+import { PlaybackBar, PlaybackPanel, usePlayback } from '@/features/playback';
 import { usePlaneSheet } from '@/features/flight';
 import About from '../About';
 import DockPanel from './DockPanel';
@@ -27,6 +27,7 @@ export default function Dock() {
   const desktop = useMediaQuery(DESKTOP);
   const sheetOpen = usePlaneSheet((state) => state.open);
   const live = useCat021((state) => Object.values(state.aircrafts).filter(({ current }) => !current.vehicle).length);
+  const playbackActive = usePlayback((state) => state.active);
   const dock = useRef<HTMLDivElement>(null);
   const panel = open && PANELS[open];
 
@@ -55,13 +56,19 @@ export default function Dock() {
     <div className={`pointer-events-none absolute bottom-6 left-0 z-[1000] flex justify-center px-4 ${desktop && sheetOpen ? 'right-96' : 'right-0'}`}>
       <Popover open={desktop && !!panel} onOpenChange={(isOpen) => !isOpen && close()}>
         <PopoverAnchor asChild>
-          <div ref={dock} className="pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-white p-1 shadow-lg">
-            <span className="flex h-9 items-center gap-2 rounded-full bg-ink px-3 text-sm font-medium text-white">
-              <span className="size-1.5 rounded-full bg-signal" aria-hidden />
-              Live <span className="font-mono">{live}</span>
-            </span>
-            {BUTTONS.map((id) => button(id, true))}
-            {button('about', false)}
+          <div ref={dock} className="pointer-events-auto">
+            {playbackActive ? (
+              <PlaybackBar />
+            ) : (
+              <div className="flex items-center gap-1 rounded-full border border-line bg-white p-1 shadow-lg">
+                <span className="flex h-9 items-center gap-2 rounded-full bg-ink px-3 text-sm font-medium text-white">
+                  <span className="size-1.5 rounded-full bg-signal" aria-hidden />
+                  Live <span className="font-mono">{live}</span>
+                </span>
+                {BUTTONS.map((id) => button(id, true))}
+                {button('about', false)}
+              </div>
+            )}
           </div>
         </PopoverAnchor>
         {panel && (

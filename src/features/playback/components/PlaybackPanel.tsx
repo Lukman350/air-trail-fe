@@ -1,10 +1,10 @@
 import usePlayback from '../store';
 import type { FlightSummary } from '../model/playback';
-import { Pause, Play, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { useDock } from '@/shared/lib/dock';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 
-const SPEEDS = [1, 10, 60];
 const fieldClass = 'h-9 w-full rounded border bg-background px-2 text-sm';
 
 /** The value a datetime-local input takes, in local time, to the second. */
@@ -13,12 +13,9 @@ const toInput = (time: number) => new Date(time - new Date(time).getTimezoneOffs
 const fromInput = (value: string) => new Date(value).getTime();
 const formatFlight = ({ from, to }: FlightSummary) =>
   `${new Date(from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} – ${new Date(to).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-/** The time at an end of the slider, with the date when the range spans days. */
-const formatEnd = (time: number, withDate: boolean) =>
-  new Date(time).toLocaleString([], { ...(withDate && { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit' });
 
 export default function PlaybackPanel() {
-  const { active, playing, time, begin, end, speed, from, to, only, query, flights, searching, start, stop, setPlaying, setSpeed, setRange, setQuery, search, choose, seek } = usePlayback();
+  const { from, to, only, query, flights, searching, start, setRange, setQuery, search, choose } = usePlayback();
   const now = toInput(Date.now());
 
   return (
@@ -82,42 +79,17 @@ export default function PlaybackPanel() {
         </div>
       </div>
 
-      <Button size="sm" disabled={!(from < to && from < Date.now())} onClick={() => start(from, to, only?.icao)}>
+      <Button
+        size="sm"
+        disabled={!(from < to && from < Date.now())}
+        onClick={() => {
+          start(from, to, only?.icao);
+          // The time bar in the dock takes over
+          useDock.getState().close();
+        }}
+      >
         Play
       </Button>
-
-      {active && (
-        <>
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" aria-label={playing ? 'Pause' : 'Play'} disabled={time >= end} onClick={() => setPlaying(!playing)}>
-              {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
-            </Button>
-            {SPEEDS.map((value) => (
-              <Button key={value} size="sm" variant={value === speed ? 'default' : 'outline'} aria-pressed={value === speed} onClick={() => setSpeed(value)}>
-                {value}×
-              </Button>
-            ))}
-            <span className="ml-auto text-sm tabular-nums">{new Date(time).toLocaleString()}</span>
-          </div>
-          <input
-            type="range"
-            aria-label="Playback time"
-            className="w-full cursor-pointer accent-primary"
-            min={begin}
-            max={end}
-            step={1000}
-            value={time}
-            onChange={(e) => seek(Number(e.target.value))}
-          />
-          <div className="-mt-2 flex justify-between text-xs text-muted-foreground tabular-nums">
-            <span>{formatEnd(begin, new Date(begin).toDateString() !== new Date(end).toDateString())}</span>
-            <span>{formatEnd(end, new Date(begin).toDateString() !== new Date(end).toDateString())}</span>
-          </div>
-          <Button size="sm" variant="destructive" onClick={stop}>
-            Back to live
-          </Button>
-        </>
-      )}
     </div>
   );
 }
