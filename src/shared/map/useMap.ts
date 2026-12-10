@@ -1,6 +1,6 @@
 import { Camera, CesiumWidget, Credit, CreditDisplay, ImageryLayer, OpenStreetMapImageryProvider } from '@cesium/engine';
 import { create } from 'zustand';
-import { IndonesiaBound } from './view';
+import { IndonesiaBound } from '@/shared/map/view';
 
 interface MapStore {
   map?: CesiumWidget;

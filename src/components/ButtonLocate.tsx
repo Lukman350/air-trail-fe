@@ -1,9 +1,9 @@
 import { LocateFixed } from 'lucide-react';
-import { Button } from './ui/button';
-import useMap from '@/lib/map/useMap';
+import { Button } from '@/shared/ui/button';
+import useMap from '@/shared/map/useMap';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import usePlaneSheet from '@/hooks/usePlaneSheet';
-import { IndonesiaBound } from '@/lib/map/view';
+import { IndonesiaBound } from '@/shared/map/view';
 
 export default function ButtonLocate() {
   const { map } = useMap();

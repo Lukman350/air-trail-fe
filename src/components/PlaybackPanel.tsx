@@ -1,8 +1,8 @@
 import usePlayback from '@/services/usePlayback';
 import type { FlightSummary } from '@/utils/playback';
 import { Pause, Play, Search } from 'lucide-react';
-import { Button } from './ui/button';
-import { Label } from './ui/label';
+import { Button } from '@/shared/ui/button';
+import { Label } from '@/shared/ui/label';
 
 const SPEEDS = [1, 10, 60];
 const fieldClass = 'h-9 w-full rounded border bg-background px-2 text-sm';

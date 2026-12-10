@@ -1,11 +1,11 @@
 import usePlaneSheet from '@/hooks/usePlaneSheet';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from './ui/sheet';
-import { Table, TableCaption, TableRow, TableBody, TableCell } from './ui/table';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/shared/ui/sheet';
+import { Table, TableCaption, TableRow, TableBody, TableCell } from '@/shared/ui/table';
 import { Crosshair, History } from 'lucide-react';
-import { Button } from './ui/button';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
+import { Button } from '@/shared/ui/button';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/shared/ui/carousel';
 import { useEffect, useState } from 'react';
-import { Skeleton } from './ui/skeleton';
+import { Skeleton } from '@/shared/ui/skeleton';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useAirport from '@/services/useAirport';
 import { getFlightPhase } from '@/utils/flightPhase';
@@ -14,7 +14,7 @@ import { getEmergency } from '@/utils/emergency';
 import FlightCard, { FlightCardSkeleton } from './FlightCard';
 import usePanel from '@/hooks/usePanel';
 import usePlayback from '@/services/usePlayback';
-import { cn } from '@/lib/utils';
+import { cn } from '@/shared/lib/cn';
 
 /** A photo with a skeleton until it has loaded. */
 function Photo({ src, alt }: { src: string; alt: string }) {

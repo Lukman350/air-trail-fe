@@ -12,7 +12,7 @@ import {
   PrimitiveCollection,
   VerticalOrigin,
 } from '@cesium/engine';
-import { requestRender } from '../useMap';
+import { requestRender } from '@/shared/map/useMap';
 
 // Above the globe, which would cover a line on it between the points of the arc
 const HEIGHT = 1_000;

@@ -1,9 +1,9 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
 import usePlaneSheet from '@/hooks/usePlaneSheet';
 import aircraftLayer from '@/lib/map/layer/aircraftLayer';
-import useMap from '@/lib/map/useMap';
-import { panTo } from '@/lib/map/view';
-import { flightLevelToMeters } from '@/utils/geo';
+import useMap from '@/shared/map/useMap';
+import { panTo } from '@/shared/map/view';
+import { flightLevelToMeters } from '@/shared/lib/geo';
 import { getFlightId } from '@/utils/planeFilter';
 import { Cartesian3 } from '@cesium/core';
 import type { Cat021 } from './useCat021';

@@ -1,4 +1,4 @@
-import { toDeg, toRad } from './geo';
+import { toDeg, toRad } from '@/shared/lib/geo';
 
 /** [latitude, longitude] */
 export type LatLon = [number, number];

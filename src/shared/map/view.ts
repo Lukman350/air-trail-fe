@@ -1,4 +1,3 @@
-import useClickedPlane from '@/hooks/useClickedPlane';
 import { BoundingSphere, Cartesian2, Cartesian3, HeadingPitchRange, Matrix4, Rectangle } from '@cesium/core';
 import { Transforms, type CesiumWidget } from '@cesium/engine';
 
@@ -34,9 +33,10 @@ export function follow(map: CesiumWidget, position: Cartesian3) {
   followingMap = map;
 }
 
-useClickedPlane.subscribe(({ following }) => {
-  if (following || !followingMap) return;
+/** Frees the camera from the position it follows. */
+export function unfollow() {
+  if (!followingMap) return;
 
   followingMap.camera.lookAtTransform(Matrix4.IDENTITY);
   followingMap = undefined;
-});
+}

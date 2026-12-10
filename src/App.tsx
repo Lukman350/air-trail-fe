@@ -1,7 +1,7 @@
 import useCat021 from '@/services/useCat021';
 import { useEffect } from 'react';
 import ButtonLocate from '@/components/ButtonLocate';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shared/ui/button';
 import Search from '@/components/Search';
 import EmergencyAlert from '@/components/EmergencyAlert';
 import PlaneSheet from '@/components/PlaneSheet';

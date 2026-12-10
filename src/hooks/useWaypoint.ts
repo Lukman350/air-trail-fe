@@ -1,4 +1,4 @@
-import axiosApi from '@/utils/axiosApi';
+import axiosApi from '@/shared/api/http';
 import { create } from 'zustand';
 
 export interface Waypoint {

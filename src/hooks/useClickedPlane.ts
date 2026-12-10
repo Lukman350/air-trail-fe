@@ -1,6 +1,7 @@
 import type { PathPoint } from '@/services/flightPath';
 import type { Cat021 } from '@/services/useCat021';
 import { create } from 'zustand';
+import { unfollow } from '@/shared/map/view';
 
 interface UseClickedPlaneState {
   plane?: Cat021;
@@ -20,5 +21,10 @@ const useClickedPlane = create<UseClickedPlaneState>((set) => ({
   setClickedPlane: (plane) => set((state) => ({ plane, following: state.following && plane?.icaoAddress === state.plane?.icaoAddress })),
   setFollowing: (following) => set({ following }),
 }));
+
+// Another plane, or the Follow button, ends following
+useClickedPlane.subscribe(({ following }) => {
+  if (!following) unfollow();
+});
 
 export default useClickedPlane;

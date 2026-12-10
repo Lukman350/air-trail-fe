@@ -1,7 +1,7 @@
 import type { BBox } from '@/hooks/useBBox';
 import useBBox from '@/hooks/useBBox';
 import useClickedPlane from '@/hooks/useClickedPlane';
-import { WebSocketClient } from '@/utils/websocket_client';
+import { WebSocketClient } from '@/shared/api/websocket';
 import { create } from 'zustand';
 import aircraftLayer from '@/lib/map/layer/aircraftLayer';
 import { Cat021Interpolator } from '@/hooks/aircraftInterpolator';

@@ -2,7 +2,7 @@ import icon from '@/assets/icons/airport.svg';
 import type { Airport } from '@/services/useAirport';
 import { Cartesian3 } from '@cesium/core';
 import { BillboardCollection } from '@cesium/engine';
-import { requestRender } from '../useMap';
+import { requestRender } from '@/shared/map/useMap';
 
 const billboards = new BillboardCollection({ show: false });
 

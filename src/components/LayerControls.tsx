@@ -1,7 +1,7 @@
 import { PlaneIcon, TowerControl, Truck } from 'lucide-react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Checkbox } from './ui/checkbox';
-import { Label } from './ui/label';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/ui/accordion';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { Label } from '@/shared/ui/label';
 import { useState } from 'react';
 import aircraftLayer, { vehicleLayer } from '@/lib/map/layer/aircraftLayer';
 import airportLayer from '@/lib/map/layer/airportLayer';

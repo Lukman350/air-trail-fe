@@ -6,7 +6,7 @@ import { airportTraffic, type Traffic } from '@/utils/airportTraffic';
 import type { LatLon } from '@/utils/flightProgress';
 import { formatDuration } from '@/utils/flightTimes';
 import { useEffect, useState } from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/shared/lib/cn';
 
 const MAX_RANGE = 500_000;
 const MAX_GROUND_RANGE = 5_000;

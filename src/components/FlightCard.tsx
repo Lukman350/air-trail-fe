@@ -1,6 +1,6 @@
 import { Plane, PlaneLanding, PlaneTakeoff, TowerControl, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
-import { Skeleton } from './ui/skeleton';
+import { Skeleton } from '@/shared/ui/skeleton';
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useWaypoint from '@/hooks/useWaypoint';
 import routeLayer from '@/lib/map/layer/routeLayer';

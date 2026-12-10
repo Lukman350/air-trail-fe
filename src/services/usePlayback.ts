@@ -1,6 +1,6 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
 import aircraftLayer from '@/lib/map/layer/aircraftLayer';
-import axiosApi from '@/utils/axiosApi';
+import axiosApi from '@/shared/api/http';
 import { mergeTracks, positionAt, type FlightSummary, type PlaybackTrack } from '@/utils/playback';
 import { create } from 'zustand';
 import { setPlaybackPath } from './flightPath';

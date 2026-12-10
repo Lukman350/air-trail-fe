@@ -1,8 +1,8 @@
 import type { Cat021 } from '@/services/useCat021';
-import { altitudeColor, countPassed } from '@/utils/geo';
+import { altitudeColor, countPassed } from '@/shared/lib/geo';
 import { Cartesian3, Color } from '@cesium/core';
 import { Material, PolylineCollection } from '@cesium/engine';
-import { requestRender } from '../useMap';
+import { requestRender } from '@/shared/map/useMap';
 
 /** Longitude, latitude, metres */
 export type Coordinates = [number, number, number];

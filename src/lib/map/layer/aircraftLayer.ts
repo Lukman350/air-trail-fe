@@ -1,16 +1,16 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
 import useFilter from '@/hooks/useFilter';
 import type { Cat021 } from '@/services/useCat021';
-import { flightLevelToMeters, toRad } from '@/utils/geo';
+import { flightLevelToMeters, toRad } from '@/shared/lib/geo';
 import { getIcons, type AircraftIcon } from '@/utils/icons';
 import { getEmergency } from '@/utils/emergency';
-import { withoutOverlap } from '@/utils/labels';
+import { withoutOverlap } from '@/shared/lib/labels';
 import { matchesFilter } from '@/utils/planeFilter';
 import { rotors } from '@/utils/rotors';
 import { Cartesian2, Cartesian3, Color, DistanceDisplayCondition, Ellipsoid, EllipsoidalOccluder, NearFarScalar } from '@cesium/core';
 import { BillboardCollection, HorizontalOrigin, LabelCollection, LabelStyle, SceneTransforms, VerticalOrigin, type Billboard, type Label, type Scene } from '@cesium/engine';
-import useMap, { requestRender } from '../useMap';
-import { follow } from '../view';
+import useMap, { requestRender } from '@/shared/map/useMap';
+import { follow } from '@/shared/map/view';
 import pathLayer from './pathLayer';
 
 const ICON_SIZE = 30;

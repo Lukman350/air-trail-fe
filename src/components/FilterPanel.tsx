@@ -1,8 +1,8 @@
 import useFilter, { NO_FILTER } from '@/hooks/useFilter';
 import useCat021 from '@/services/useCat021';
 import { getAirline, HELICOPTERS, matchesFilter } from '@/utils/planeFilter';
-import { Button } from './ui/button';
-import { Label } from './ui/label';
+import { Button } from '@/shared/ui/button';
+import { Label } from '@/shared/ui/label';
 
 const AIRLINE_NAMES: Record<string, string> = {
   AWQ: 'Indonesia AirAsia',

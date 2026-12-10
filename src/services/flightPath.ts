@@ -1,8 +1,8 @@
 import useClickedPlane from '@/hooks/useClickedPlane';
 import { GROUND_DELAY } from '@/hooks/aircraftInterpolator';
 import pathLayer from '@/lib/map/layer/pathLayer';
-import axiosApi from '@/utils/axiosApi';
-import { flightLevelToMeters } from '@/utils/geo';
+import axiosApi from '@/shared/api/http';
+import { flightLevelToMeters } from '@/shared/lib/geo';
 import type { Cat021 } from './useCat021';
 
 /** [longitude, latitude, flightLevel, unixMs] */

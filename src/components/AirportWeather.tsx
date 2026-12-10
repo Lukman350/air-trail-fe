@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
-import axiosApi from '@/utils/axiosApi';
+import axiosApi from '@/shared/api/http';
 import { describeWeather, visibilityKm, type Metar } from '@/utils/metar';
-import { cn } from '@/lib/utils';
-import { Skeleton } from './ui/skeleton';
+import { cn } from '@/shared/lib/cn';
+import { Skeleton } from '@/shared/ui/skeleton';
 
 // The colors pilots know these by
 const CATEGORIES: Record<string, { className: string; title: string }> = {
