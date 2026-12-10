@@ -140,6 +140,14 @@ const aircraftLayer = {
     const position = Cartesian3.fromDegrees(data.longitude, data.latitude, altitude);
     let shapes = aircraft.get(icaoAddress);
 
+    // The ground radar can call an aircraft a vehicle for a while: draw it again in the right group
+    if (shapes && (shapes.group === vehicleLayer) !== !!data.vehicle) {
+      shapes.group.billboards.remove(shapes.billboard);
+      if (shapes.rotor) shapes.group.billboards.remove(shapes.rotor);
+      shapes.group.labels.remove(shapes.label);
+      shapes = undefined;
+    }
+
     if (!shapes) {
       const group = data.vehicle ? vehicleLayer : planes;
 
