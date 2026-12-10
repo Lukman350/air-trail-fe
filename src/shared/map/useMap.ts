@@ -1,4 +1,4 @@
-import { Camera, CesiumWidget, Credit, CreditDisplay, ImageryLayer } from '@cesium/engine';
+import { Camera, CesiumWidget, Credit, CreditDisplay } from '@cesium/engine';
 import { create } from 'zustand';
 import { IndonesiaBound } from '@/shared/map/view';
 import { BASE_MAPS, loadBaseMap, saveBaseMap, type BaseMapId } from '@/shared/map/baseMaps';
@@ -25,7 +25,7 @@ const useMap = create<MapStore>((set, get) => ({
 
     const map = new CesiumWidget(mapElement, {
       // Instead of Cesium's default imagery, which needs a Cesium ion token
-      baseLayer: new ImageryLayer(BASE_MAPS[get().baseMap].createProvider()),
+      baseLayer: BASE_MAPS[get().baseMap].createLayer(),
       // Draw only when something changed; the layers call requestRender
       requestRenderMode: true,
       maximumRenderTimeChange: Infinity,
@@ -56,7 +56,7 @@ const useMap = create<MapStore>((set, get) => ({
     if (!map) return;
 
     const old = map.imageryLayers.get(0);
-    map.imageryLayers.add(new ImageryLayer(BASE_MAPS[id].createProvider()), 0);
+    map.imageryLayers.add(BASE_MAPS[id].createLayer(), 0);
     map.imageryLayers.remove(old);
     map.scene.requestRender();
   },

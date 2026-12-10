@@ -126,14 +126,13 @@ For the plane panel, three options:
 
 The user chose tabs, with the large photo of "photo first".
 
-### Base map: CARTO added, OSM kept
+### Base map: toned-down OSM, plain OSM kept
 
+- Changed during the build: CARTO now answers every request without an API key with an "API KEY REQUIRED" tile. The user chose a toned-down OpenStreetMap instead.
 - The Layer popover gets a base map choice:
-  - **CARTO light** (`light_all` raster tiles) is the default, because it matches style B.
-  - **OpenStreetMap** (today's tiles) stays available.
-- Each shows its own attribution.
+  - **Light** is the default: today's OSM tiles with Cesium `ImageryLayer` saturation 0.35, brightness 1.05, contrast 0.95 and gamma 1.05.
+  - **OpenStreetMap** shows the tiles as they are.
 - My call: the choice is remembered in `localStorage`. No layer setting is persisted today; this is the only one that will be.
-- CARTO is free for non-commercial use with attribution. Check its terms before launch.
 
 ## My calls (please check)
 
