@@ -1,6 +1,6 @@
 import useClickedPlane from './store/selection';
 import usePlaneSheet from './store/sheet';
-import { aircraftLayer } from '@/features/traffic/index';
+import { aircraftLayer } from '@/features/traffic';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';

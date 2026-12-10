@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { getEmergency } from '@/features/traffic/model/emergency';
 import { useAirport } from '@/features/airport';
 import usePanel from '@/hooks/usePanel';
-import usePlayback from '@/services/usePlayback';
+import { usePlayback } from '@/features/playback';
 import usePlaneSheet from '../store/sheet';
 import useClickedPlane from '../store/selection';
 import { getFlightPhase } from '../model/flightPhase';

@@ -1,6 +1,6 @@
 import FilterPanel from '@/components/FilterPanel';
 import LayerControls from '@/components/LayerControls';
-import PlaybackPanel from '@/components/PlaybackPanel';
+import { PlaybackPanel } from '@/features/playback';
 import type { IPanel } from '@/hooks/usePanel';
 import { Filter, History, Layers } from 'lucide-react';
 

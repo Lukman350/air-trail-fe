@@ -1,5 +1,5 @@
-import usePlayback from '@/services/usePlayback';
-import type { FlightSummary } from '@/utils/playback';
+import usePlayback from '../store';
+import type { FlightSummary } from '../model/playback';
 import { Pause, Play, Search } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mergeTracks, positionAt, type PlaybackPoint, type PlaybackTrack } from '@/utils/playback';
+import { mergeTracks, positionAt, type PlaybackPoint, type PlaybackTrack } from '@/features/playback/model/playback';
 
 const points: PlaybackPoint[] = [
   [0, 100, -6, 100, 200, 350],
