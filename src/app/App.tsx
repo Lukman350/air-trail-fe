@@ -5,6 +5,7 @@ import { ButtonLocate, PlaneSheet } from '@/features/flight';
 import { Search } from '@/features/search';
 import { useAirport } from '@/features/airport';
 import Dock from './dock/Dock';
+import Logo from './Logo';
 import MapView from './MapView';
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
   return (
     <>
       <MapView />
+      <Logo />
       <Search />
       <EmergencyAlert />
       <ButtonLocate />
