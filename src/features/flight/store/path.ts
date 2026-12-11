@@ -59,14 +59,14 @@ export function updatePath(report: Cat021, delay: number) {
   else addPoint(report);
 }
 
-function addPoint({ icaoAddress, longitude, latitude, flightLevel, pathTimeMs }: Cat021) {
+function addPoint({ icaoAddress, longitude, latitude, flightLevel, pathTimeMs, onGround }: Cat021) {
   if (icaoAddress === selected && pathTimeMs && pathTimeMs > lastTime(points)) {
     const gap = pathTimeMs - lastTime(points);
 
     setPoints([...points, [longitude, latitude, flightLevel ?? 0, pathTimeMs]]);
 
-    // It may have been parked; the backend knows where the new flight starts
-    if (points.length > 1 && gap > 20 * 60_000) loadPath();
+    // It may have been parked; the backend knows where the new flight starts, and how it left its gate
+    if (points.length > 1 && gap > (onGround ? 2 : 20) * 60_000) loadPath();
   }
 }
 

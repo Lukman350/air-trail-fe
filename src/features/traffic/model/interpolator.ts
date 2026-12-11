@@ -31,9 +31,13 @@ interface AircraftState {
   groundHeading?: number;
   /** Degrees a second, to the right. Only in the air. */
   turnRate: number;
+  /** The turn between the last two headings. For radar it only becomes turnRate once confirmed. */
+  measuredTurn: number;
   receivedAt: number;
   /** Distance between the drawn and the predicted position when the report came in. Fades to zero. */
   offset: Position;
+  /** Length of the offset in metres. */
+  offsetDistance: number;
 }
 
 interface InterpolatorConfig {
@@ -83,24 +87,37 @@ const TURN_DURATION = 12;
 const MAX_AIR_TURN_RATE = 4;
 // A wrong heading is more visible than a wrong position, so it is corrected faster
 const HEADING_CORRECTION = 3000;
+// Radar positions weave hundreds of metres around a straight flight. Corrected faster, the aircraft
+// visibly slides sideways.
+const RADAR_CORRECTION = 15000;
+// Metres a second. Another source can place an aircraft kilometres away; it then drifts there no faster than this.
+const MAX_SLIDE = 40;
 
 const NO_OFFSET: Position = { latitude: 0, longitude: 0, flightLevel: 0, heading: 0 };
 
 /** Shortest way round from one heading to another, between -180 and 180. */
 const turnTo = (from: number, to: number) => ((((to - from + 180) % 360) + 360) % 360) - 180;
 
-/** How fast the aircraft turns, from its last two headings. */
-function getTurnRate(report: Cat021, time: number, previous?: AircraftState) {
-  if (!previous || report.onGround || report.heading == null || previous.report.heading == null || report.asterixType !== previous.report.asterixType) return 0;
+/** How fast the aircraft turns, from its last two headings. Radar headings wobble, so there two turns in a row must agree. */
+function getTurn(report: Cat021, time: number, previous?: AircraftState): Pick<AircraftState, 'turnRate' | 'measuredTurn'> {
+  const none = { turnRate: 0, measuredTurn: 0 };
+
+  if (!previous || report.onGround || report.heading == null || previous.report.heading == null || report.asterixType !== previous.report.asterixType) return none;
 
   const seconds = (time - previous.trail[previous.trail.length - 1].time) / 1000;
 
   // The same position again
-  if (seconds < 0.5) return previous.turnRate;
+  if (seconds < 0.5) return { turnRate: previous.turnRate, measuredTurn: previous.measuredTurn };
 
   const rate = turnTo(previous.report.heading, report.heading) / seconds;
 
-  return seconds > 20 || Math.abs(rate) > MAX_AIR_TURN_RATE ? 0 : rate;
+  if (seconds > 20 || Math.abs(rate) > MAX_AIR_TURN_RATE) return none;
+  if (report.asterixType !== 'Cat048') return { turnRate: rate, measuredTurn: rate };
+
+  const before = previous.measuredTurn;
+  const slowest = Math.abs(before) < Math.abs(rate) ? before : rate;
+
+  return { turnRate: before * rate > 0 ? slowest : 0, measuredTurn: rate };
 }
 
 /** Moving, the drawn heading follows the movement. Standing, it is the backend's, which remembers more. */
@@ -151,9 +168,10 @@ export class Cat021Interpolator {
     const time = report.positionTimeMs ?? now;
     const next: AircraftState = {
       report,
-      turnRate: getTurnRate(report, time, previous),
+      ...getTurn(report, time, previous),
       receivedAt: now,
       offset: NO_OFFSET,
+      offsetDistance: 0,
       trail: extendTrail(previous?.trail ?? [], report, time),
       // Fast on the ground radar: braking is a landing, anything else a takeoff
       isDelayed:
@@ -177,6 +195,7 @@ export class Cat021Interpolator {
           flightLevel: drawn.flightLevel - predicted.flightLevel,
           heading: turnTo(predicted.heading, previous.groundHeading ?? drawn.heading),
         };
+        next.offsetDistance = distance(predicted.latitude, predicted.longitude, drawn.latitude, drawn.longitude);
       }
     }
 
@@ -205,6 +224,17 @@ export class Cat021Interpolator {
 
   removeAircraft(icaoAddress: string): void {
     this.aircraftStates.delete(icaoAddress);
+  }
+
+  /** Where the aircraft is drawn now, which can be km from its last report while a correction fades. */
+  getPosition(icaoAddress: string): { latitude: number; longitude: number } | undefined {
+    const state = this.aircraftStates.get(icaoAddress);
+
+    if (!state) return undefined;
+
+    const { latitude, longitude } = this.positionAt(state, Date.now());
+
+    return { latitude, longitude };
   }
 
   /** How many ms ago the drawn position was. */
@@ -309,7 +339,7 @@ export class Cat021Interpolator {
   }
 
   private positionAt(state: AircraftState, now: number): Position {
-    const { report, receivedAt, offset } = state;
+    const { report, receivedAt, offset, offsetDistance } = state;
 
     if (report.onGround && !this.config.animateGround) {
       const { latitude, longitude } = state.trail[state.trail.length - 1];
@@ -329,8 +359,10 @@ export class Cat021Interpolator {
     }
 
     // Smoothstep from 1 to 0, so a correction starts and ends without a change in speed
-    const t = Math.min((now - receivedAt) / this.config.correctionDuration, 1);
-    const remaining = 1 - t * t * (3 - 2 * t);
+    const duration = report.asterixType === 'Cat048' ? RADAR_CORRECTION : this.config.correctionDuration;
+    const t = Math.min((now - receivedAt) / duration, 1);
+    const slid = (MAX_SLIDE * (now - receivedAt)) / 1000;
+    const remaining = Math.max(1 - t * t * (3 - 2 * t), offsetDistance ? 1 - slid / offsetDistance : 0);
     const seconds = (now - state.trail[state.trail.length - 1].time) / 1000;
     const heading = (report.heading ?? 0) + state.turnRate * Math.max(0, Math.min(seconds, TURN_DURATION));
     const headingRemaining = Math.max(0, 1 - (now - receivedAt) / HEADING_CORRECTION);

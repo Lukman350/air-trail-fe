@@ -47,11 +47,11 @@ test('glides to a corrected position and turns the short way', () => {
   at(T);
   interpolator.updateAircraft('a', report(100, T, 350));
   const before = at(T + 10_000).longitude!;
-  interpolator.updateAircraft('a', { ...report(100.02, T + 10_000, 10), speed: 0 });
+  interpolator.updateAircraft('a', { ...report(99.998, T + 10_000, 10), latitude: 0.0164, speed: 0 });
   expect(at(T + 10_000).longitude).toBeCloseTo(before, 6);
   // Halfway the 20 degrees, plus 1.5 s of a turn of 2 degrees a second
   expect(at(T + 11_500).heading).toBeCloseTo(3, 3);
-  expect(at(T + 18_000).longitude).toBeCloseTo(100.02, 6);
+  expect(at(T + 18_000).longitude).toBeCloseTo(99.998, 6);
 });
 
 test('reports an aircraft as gone once its position is 2 minutes old', () => {
@@ -163,6 +163,55 @@ test('keeps turning between reports, and then flies straight', () => {
   const next = { ...at(T + 31_000) };
   // Moves where it points
   expect((Math.atan2(next.longitude! - longitude!, next.latitude! - latitude!) * 180) / Math.PI).toBeCloseTo(39, 1);
+});
+
+test('a radar track only keeps turning once two reports agree on the turn', () => {
+  const { interpolator, at } = setup();
+  const radar = (heading: number, positionTimeMs: number) => ({ ...report(100, positionTimeMs, heading), asterixType: 'Cat048' }) as Cat021;
+  at(T);
+  interpolator.updateAircraft('a', radar(90, T));
+  at(T + 5_000);
+  // A heading that is off: no turn
+  interpolator.updateAircraft('a', radar(85, T + 5_000));
+  expect(at(T + 9_900).heading).toBeCloseTo(85, 3);
+  // Back again, the other way: still none
+  interpolator.updateAircraft('a', radar(95, T + 10_000));
+  expect(at(T + 14_900).heading).toBeCloseTo(95, 3);
+  // On in the same direction: the slower of the two, 1 degree a second
+  interpolator.updateAircraft('a', radar(100, T + 15_000));
+  expect(at(T + 19_900).heading).toBeCloseTo(104.9, 3);
+  // The same position again does not end the turn
+  interpolator.updateAircraft('a', radar(100, T + 15_000));
+  expect(at(T + 24_900).heading).toBeCloseTo(109.9, 3);
+});
+
+test('a radar track slides to a corrected position more slowly', () => {
+  const { interpolator, at } = setup();
+  const radar = (latitude: number, positionTimeMs: number) => ({ ...report(100, positionTimeMs), latitude, speed: 0, asterixType: 'Cat048' }) as Cat021;
+  at(T);
+  interpolator.updateAircraft('a', radar(0, T));
+  at(T + 4_000);
+  interpolator.updateAircraft('a', radar(0.002, T + 4_000));
+  expect(at(T + 11_500).latitude).toBeCloseTo(0.001, 6);
+  expect(at(T + 19_000).latitude).toBeCloseTo(0.002, 6);
+});
+
+test('another source kilometres away does not pull the aircraft aside at once', () => {
+  const { interpolator, at } = setup();
+  // 0.02 degrees is 2,224 m: 55.6 s at 40 m/s. New reports in between do not slow it down.
+  const still = (latitude: number, positionTimeMs: number) => ({ ...report(100, positionTimeMs), latitude, speed: 0 }) as Cat021;
+  at(T);
+  interpolator.updateAircraft('a', still(0, T));
+  for (let second = 5; second < 60; second += 5) {
+    at(T + second * 1000);
+    interpolator.updateAircraft('a', still(0.02, T + second * 1000));
+    if (second === 10) {
+      expect(at(T + 10_000).latitude).toBeCloseTo(200 / 111_195, 5);
+      // The path goes through here, not through the report
+      expect(interpolator.getPosition('a')!.latitude).toBeCloseTo(200 / 111_195, 5);
+    }
+  }
+  expect(at(T + 70_000).latitude).toBeCloseTo(0.02, 6);
 });
 
 test('a standing aircraft takes the heading the backend remembers', () => {

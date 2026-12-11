@@ -3,9 +3,7 @@ import { altitudeColor, countPassed } from '@/shared/lib/geo';
 import { Cartesian3, Color } from '@cesium/core';
 import { Material, PolylineCollection } from '@cesium/engine';
 import { requestRender } from '@/shared/map/useMap';
-
-/** Longitude, latitude, metres */
-export type Coordinates = [number, number, number];
+import { curveAfter, type Coordinates } from '../model/path';
 
 const WIDTH = 4;
 
@@ -20,12 +18,13 @@ let drawn = 0;
 let end: Cartesian3 | undefined;
 let tailColor = '';
 
+const toPosition = ([longitude, latitude, altitude]: Coordinates) => Cartesian3.fromDegrees(longitude, latitude, altitude);
 const createMaterial = (color: string) => Material.fromType('Color', { color: Color.fromCssColorString(color) });
 
 /** Draws the first points of the path. Each piece gets the colour of the altitude where it ends. */
 function draw(count: number) {
   const visible = points.slice(0, count);
-  const positions = visible.map(([longitude, latitude, altitude]) => Cartesian3.fromDegrees(longitude, latitude, altitude));
+  const positions = visible.map(toPosition);
   const colors = visible.map(([, , altitude]) => altitudeColor(altitude));
 
   drawn = count;
@@ -33,11 +32,14 @@ function draw(count: number) {
   end = positions.at(-1);
   if (!end) tail.show = false;
 
-  for (let start = 0, i = 1; i < visible.length; i++) {
+  let piece = positions.slice(0, 1);
+
+  for (let i = 1; i < visible.length; i++) {
+    piece.push(...curveAfter(points, i - 1).map(toPosition), positions[i]);
     if (colors[i + 1] === colors[i]) continue;
 
-    path.add({ positions: positions.slice(start, i + 1), width: WIDTH, material: createMaterial(colors[i]) });
-    start = i;
+    path.add({ positions: piece, width: WIDTH, material: createMaterial(colors[i]) });
+    piece = [positions[i]];
   }
 
   requestRender();

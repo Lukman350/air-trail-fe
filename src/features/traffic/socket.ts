@@ -17,7 +17,16 @@ function onMessageReceived(message: Cat021Message | Cat021Message[]) {
   }
 
   updateAircrafts(reports);
-  reports.forEach((report) => updatePath(report, useCat021.getState().interpolator?.getDelay(report.icaoAddress) ?? 0));
+
+  const { interpolator } = useCat021.getState();
+
+  for (const report of reports) {
+    // The path must run through the aircraft as drawn. At the reported position it bends aside to reach it.
+    // Not on the runway: an aircraft that brakes is drawn up to 200 m too far, and the path would turn back.
+    const drawn = report.asterixType === 'Cat062' ? undefined : interpolator?.getPosition(report.icaoAddress);
+
+    updatePath({ ...report, ...drawn }, interpolator?.getDelay(report.icaoAddress) ?? 0);
+  }
 }
 
 /** Opens the live traffic stream; does nothing while it is open. */
