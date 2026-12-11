@@ -88,12 +88,12 @@ export function formatTimeZone(timeZone: string, now = Date.now()) {
 }
 
 /** Cruise altitude, speed and flight time of a flight plan: FL350, 460 kt, 02:10 */
-export function formatPlan({ altitude, speed, duration }: AftnResponse) {
-  // Upstream cuts off the last digit: N046 is 460 knots
-  const knots = speed.match(/^N(\d{3})/)?.[1];
+export function formatPlan({ altitude, speed, duration }: Pick<AftnResponse, 'altitude' | 'speed' | 'duration'>) {
+  // Upstream sometimes cuts off the last digit: N046 is 460 knots
+  const knots = speed.match(/^N(\d{3,4})/)?.[1].padEnd(4, '0');
 
   // S1010 is 10,100 metres
   const level = altitude.replace(/^F(?=\d)/, 'FL').replace(/^S0?(\d+)$/, '$10 m');
 
-  return [level, knots && `${Number(knots) * 10} kt`, duration.replace(/^(\d\d)(\d\d)$/, '$1:$2')].filter(Boolean).join(', ');
+  return [level, knots && `${Number(knots)} kt`, duration.replace(/^(\d\d)(\d\d)$/, '$1:$2')].filter(Boolean).join(', ');
 }

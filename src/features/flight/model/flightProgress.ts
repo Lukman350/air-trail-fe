@@ -12,7 +12,7 @@ export interface FlightProgress {
 }
 
 /** Great circle distance in km. */
-function distanceKm([lat1, lon1]: LatLon, [lat2, lon2]: LatLon) {
+export function distanceKm([lat1, lon1]: LatLon, [lat2, lon2]: LatLon) {
   const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2;
 
   return 2 * 6371 * Math.asin(Math.sqrt(a));
@@ -30,13 +30,16 @@ export function getFlightProgress(from: LatLon, to: LatLon, position: LatLon): F
   return { flown, left, percent: Math.round((flown / (flown + left)) * 100) };
 }
 
-/** Whether the heading points more than 90 degrees away from a position. */
-function isFlyingAway([lat1, lon1]: LatLon, heading: number, [lat2, lon2]: LatLon) {
+/** Direction in degrees from true north at the start of the shortest way between two positions. */
+export function courseTo([lat1, lon1]: LatLon, [lat2, lon2]: LatLon) {
   const [φ1, φ2, Δλ] = [toRad(lat1), toRad(lat2), toRad(lon2 - lon1)];
-  const bearing = toDeg(Math.atan2(Math.sin(Δλ) * Math.cos(φ2), Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)));
+  const course = toDeg(Math.atan2(Math.sin(Δλ) * Math.cos(φ2), Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)));
 
-  return Math.cos(toRad(bearing - heading)) < 0;
+  return (course + 360) % 360;
 }
+
+/** Whether the heading points more than 90 degrees away from a position. */
+const isFlyingAway = (from: LatLon, heading: number, to: LatLon) => Math.cos(toRad(courseTo(from, to) - heading)) < 0;
 
 /**
  * The part of a callsign's usual route that fits where the plane is: [from, to], or undefined when none does.

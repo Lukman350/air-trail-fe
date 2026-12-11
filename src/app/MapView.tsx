@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Cartesian2 } from '@cesium/core';
+import type { Cartesian2, Cartesian3 } from '@cesium/core';
 import { ScreenSpaceEventHandler, ScreenSpaceEventType } from '@cesium/engine';
 import '@cesium/engine/Source/Widget/CesiumWidget.css';
 import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';
+import MapBalloon from '@/shared/map/MapBalloon';
 import { aircraftLayer, useCat021 } from '@/features/traffic';
 import { airportLayer, getAirportPosition, AirportBalloon, useAirport } from '@/features/airport';
-import { pathLayer, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
+import { pathLayer, RouteLegCard, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
 import type { Airport } from '@/features/airport';
+import type { RouteLeg } from '@/features/flight';
+
+type Picked = string | Airport | RouteLeg | undefined;
+
+// Pixels around the mouse. Wider than the gaps in the dashed route line, which cannot be clicked.
+const PICK_SIZE = 11;
+
+const isLeg = (picked: Picked): picked is RouteLeg => typeof picked === 'object' && 'from' in picked;
 
 export default function MapView() {
   const mapElement = useRef<HTMLDivElement>(null);
   const { map, initMap } = useMap();
   const { airports } = useAirport();
   const [selectedAirport, setSelectedAirport] = useState<Airport>();
+  // Only shown while the aircraft whose route it is stays selected
+  const [selectedLeg, setSelectedLeg] = useState<{ leg: RouteLeg; position: Cartesian3; icaoAddress?: string }>();
+  const icaoAddress = useClickedPlane((state) => state.plane?.icaoAddress);
 
   useEffect(() => {
     if (mapElement.current) initMap(mapElement.current);
@@ -28,8 +40,13 @@ export default function MapView() {
       if (!scene.primitives.contains(primitive)) scene.primitives.add(primitive);
     }
 
-    // An aircraft's address, an airport, or nothing
-    const pick = (position: Cartesian2): string | Airport | undefined => scene.pick(position)?.id;
+    // An aircraft's address, an airport, a leg of the route, or nothing
+    const pick = (position: Cartesian2): Picked => {
+      const top = scene.pick(position, PICK_SIZE, PICK_SIZE);
+
+      // The flown path has no id, and lies on the route
+      return top && !top.id ? scene.drillPick(position, 5, PICK_SIZE, PICK_SIZE).find(({ id }) => id)?.id : top?.id;
+    };
     const handler = new ScreenSpaceEventHandler(scene.canvas);
 
     handler.setInputAction(({ endPosition }: ScreenSpaceEventHandler.MotionEvent) => {
@@ -42,13 +59,17 @@ export default function MapView() {
     handler.setInputAction(({ position }: ScreenSpaceEventHandler.PositionedEvent) => {
       const picked = pick(position);
 
-      setSelectedAirport(typeof picked === 'object' ? picked : undefined);
+      const ray = map.camera.getPickRay(position);
+      const ground = ray && scene.globe.pick(ray, scene);
+
+      setSelectedAirport(typeof picked === 'object' && !isLeg(picked) ? picked : undefined);
+      setSelectedLeg(isLeg(picked) && ground ? { leg: picked, position: ground, icaoAddress: useClickedPlane.getState().plane?.icaoAddress } : undefined);
 
       if (typeof picked === 'string') {
         const plane = useCat021.getState().aircrafts[picked]?.current;
 
         if (plane) selectPlane(plane);
-      } else if (picked) {
+      } else if (picked && !isLeg(picked)) {
         useClickedPlane.getState().setFollowing(false);
         panTo(map, getAirportPosition(picked));
       }
@@ -70,6 +91,11 @@ export default function MapView() {
     <div className="relative w-screen h-screen overflow-hidden">
       <div ref={mapElement} className="size-full" />
       {map && selectedAirport && <AirportBalloon map={map} airport={selectedAirport} />}
+      {map && selectedLeg && selectedLeg.icaoAddress === icaoAddress && (
+        <MapBalloon map={map} position={selectedLeg.position}>
+          <RouteLegCard leg={selectedLeg.leg} />
+        </MapBalloon>
+      )}
     </div>
   );
 }
