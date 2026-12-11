@@ -18,16 +18,23 @@ export default defineConfig({
     CESIUM_BASE_URL: JSON.stringify('/cesium/'),
   },
   build: {
-    rollupOptions: {
+    // Cesium is 3.9 MB and the map needs all of it at once, so splitting it would not help
+    chunkSizeWarningLimit: 4_500,
+    rolldownOptions: {
       output: {
-        // Cesium is most of the bundle; on its own it stays cached when only the app changes
-        manualChunks: (id) => (id.includes('/node_modules/@cesium/') ? 'cesium' : undefined),
+        // Libraries stay cached when only the app changes. The first group that matches wins.
+        codeSplitting: {
+          groups: [
+            { name: 'cesium', test: /[\\/]node_modules[\\/]@cesium[\\/]/ },
+            { name: 'vendor', test: /[\\/]node_modules[\\/]/ },
+          ],
+        },
       },
     },
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
 });
