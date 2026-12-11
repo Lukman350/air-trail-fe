@@ -6,7 +6,7 @@ The backend is a separate repo, `../../Golang/air-trail-backend`, with its own C
 
 ## Stack
 
-React 19, TypeScript 5.8, Vite 7, CesiumJS (`@cesium/engine` and `@cesium/core`, 3D globe), Zustand 5, Tailwind CSS 4, shadcn/ui on Radix, axios. Package manager: Bun.
+React 19, TypeScript 5.8, Vite 8, CesiumJS (`@cesium/engine` and `@cesium/core`, 3D globe), Zustand 5, Tailwind CSS 4, shadcn/ui on Radix, axios. Package manager: Bun.
 
 ## Commands
 
@@ -20,7 +20,7 @@ bun run build    # tsc -b && vite build
 - Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
 - Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
 - Lint has no errors and no warnings.
-- `vite.config.ts` puts Cesium in its own chunk, so browsers keep it cached when only the app changes, and copies its workers and textures to `/cesium/`.
+- `vite.config.ts` puts Cesium and the other libraries in chunks of their own, so browsers keep them cached when only the app changes, and copies Cesium's workers and textures to `/cesium/`.
 - Cesium is free (Apache 2.0). The app uses no Cesium ion service or token: keep setting `baseLayer`, because Cesium's default imagery needs one.
 
 ## Layout
@@ -52,10 +52,10 @@ Features may use each other's index; traffic and flight import each other. Keep 
 
 1. `connectTraffic()` (`traffic/socket.ts`) opens `/ws/cat021-track` and reconnects every 5 s.
 2. Each message is an array with all live aircraft (a single object also works). `updateAircrafts` applies it in one store update, by `icaoAddress` as `{ current, cache }`, where `cache` is the previous position, and ignores older timestamps. `{ delete: true }` removes an aircraft.
-3. `Cat021Interpolator` predicts every aircraft's position 30 times a second (every update redraws the whole map) from its last reported speed, heading and turn rate (upstream sends none, so it comes from the last two headings), and writes to `aircraftLayer`. When a new report differs from what is drawn, the difference fades out instead of jumping: over 8 s for the position, 3 s for the heading. It relies on `positionAgeMs` from the backend. It is the only animator. An aircraft is removed after 30 s without updates, or once its position is 2 minutes old; below 3,000 ft already at 20 s, because then it landed (same limits as `maxAge` in the backend). `onGround` tracks, from Soekarno-Hatta's ground radar, also stay 2 minutes.
+3. `Cat021Interpolator` predicts every aircraft's position 30 times a second (every update redraws the whole map) from its last reported speed, heading and turn rate (upstream sends none, so it comes from the last two headings), and writes to `aircraftLayer`. When a new report differs from what is drawn, the difference fades out instead of jumping: over 8 s for the position (15 s for radar, Cat048, whose positions weave, or the aircraft slides sideways), 3 s for the heading, and never faster than 40 m/s (`MAX_SLIDE`), because another source can place an aircraft kilometres away. A radar track's turn only counts when two in a row agree, because its heading wobbles. It relies on `positionAgeMs` from the backend. It is the only animator. An aircraft is removed after 30 s without updates, or once its position is 2 minutes old; below 3,000 ft already at 20 s, because then it landed (same limits as `maxAge` in the backend). `onGround` tracks, from Soekarno-Hatta's ground radar, also stay 2 minutes.
 4. `aircraftLayer` draws the icon from `VITE_API_URL/aircraft/{icon}.svg`. `getIcons` maps the type code: first its own cases, then `similarIcons.ts`, then A320. An unknown type also shows as A320; fix that in the backend's `aircrafts_data`. Before each render, `aircraftLayer.arrange` hides callsigns that would cover a nearer one (`withoutOverlap` in `shared/lib/labels.ts`), and below about 300 km camera height shrinks and fades aircraft from five times the camera height, for tilted views. So a label's `show` is set there, not in `put`.
 5. `selectPlane` selects an aircraft, from a map click, `Search` or a link: it sets `useClickedPlane`, pans the map and opens `PlaneSheet`, which loads photos and AFTN data. `FlightCard` in it looks like Flightradar24: route, times, progress and flight plan. Without AFTN data it shows the callsign's usual route (`GET /:callsign/route`), but only the part that fits the position and heading (`findLeg`). The flight phase (take-off, cruise, landing) comes from the altitudes in the flight path (`flight/model/flightPhase.ts`), because upstream sends no vertical speed; "On ground" is only known at Soekarno-Hatta. Progress and arrival estimate use distances (`flight/model/flightProgress.ts`, `flightTimes.ts`), because upstream's `etaProgress` is often 0 or wrong. `public/assets/data/airports.json` has the position, IATA code, city and time zone of airports worldwide, made from VRS standing data (CC0), time zones of mwgg/Airports (MIT) and our own `/airports`.
-6. `flight/store/path.ts` draws the path of the clicked aircraft only: history from `GET /tracks?icao=`, then live reports that carry `pathTimeMs`. `pathLayer.moveTail` draws the last piece, from the newest path point to the moving aircraft. Points still ahead of the drawn aircraft wait (`countPassed`), and an eye offset keeps the selected icon above the line. Colours follow the altitude like Flightradar24 (`altitudeColor` in `geo.ts`).
+6. `flight/store/path.ts` draws the path of the clicked aircraft only: history from `GET /tracks?icao=`, then live reports that carry `pathTimeMs`, each put where the aircraft is drawn (`getPosition`), because the reported position can be km aside and the path would bend to it. Cat062 reports keep their own position, because a braking aircraft is drawn too far along the runway. After 2 minutes of silence on the ground the path is loaded again, because the backend then knows how the aircraft left its gate. `curveAfter` (`model/path.ts`) rounds the corners between the points; the line still goes through every point. `pathLayer.moveTail` draws the last piece, from the newest path point to the moving aircraft. Points still ahead of the drawn aircraft wait (`countPassed`), and an eye offset keeps the selected icon above the line. Colours follow the altitude like Flightradar24 (`altitudeColor` in `geo.ts`).
 
 ## Ground traffic
 
@@ -63,7 +63,7 @@ Features may use each other's index; traffic and flight import each other. Keep 
 
 `mode3A` is the squawk, and many reports leave it out, so `updateAircrafts` keeps the last one. 7500, 7600 and 7700 (`traffic/model/emergency.ts`) draw the aircraft orange with the squawk in its label, keep it visible through any filter, and list it in `EmergencyAlert` at the top of the map.
 
-`FlightCard` draws the flight plan's route as a dashed line (`routeLayer`): the departure, the route's waypoints and coordinates that `/waypoints` knows (`flight/model/flightRoute.ts`), and the destination. Airways, procedures and unknown points are skipped, so the line goes straight past foreign waypoints. Each point has a dot and its name from the plan; the ends carry the airports' ICAO codes.
+`FlightCard` draws the flight plan's route as a dashed line (`routeLayer`): the departure, the route's waypoints and coordinates that `/waypoints` knows (`flight/model/flightRoute.ts`), and the destination. `/waypoints` is really a list of airway pieces, two points each, without the airways' names; `indexAirways` joins them, so an airway in the plan becomes the points along the shortest airway between its two ends. Procedures and unknown points are skipped, so the line goes straight past foreign waypoints. Each point has its name from the plan and a chart symbol by type (`src/assets/icons/`: waypoint, VOR/DME, NDB); the airports at the ends have a dot and their ICAO code. A click on a leg opens `RouteLegCard`: the airway in the plan, ends, distance, true course, planned level and speed. The data has no minimum or maximum altitudes.
 
 ## Airport board
 
@@ -88,7 +88,7 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 
 - Layers are module-level singletons (`aircraftLayer`, `airportLayer`, `pathLayer`), not React components. Each lists its Cesium collections in `primitives`, which `app/MapView.tsx` adds to the scene. Outside components, read stores with `useX.getState()`.
 - The map only draws when asked (`requestRenderMode`). Call `requestRender()` from `shared/map/useMap.ts` after changing anything.
-- `scene.pick(...).id` tells what was clicked: a string is an aircraft's `icaoAddress`, an object is an `Airport`. A new clickable layer needs its own kind of id.
+- `scene.pick(...).id` tells what was clicked: a string is an aircraft's `icaoAddress`, an object is a `RouteLeg` when it has `from`, else an `Airport`. `MapBalloon` (`shared/map/`) shows a card at a position. A new clickable layer needs its own kind of id.
 - The selected aircraft is `useClickedPlane`; the map has no selection of its own.
 - Import maths and colour classes (`Cartesian3`, `Color`, `Rectangle`) from `@cesium/core`, the rest from `@cesium/engine`.
 - Cesium takes longitude before latitude, and altitude in metres; convert with `flightLevelToMeters`.
