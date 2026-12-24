@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Link, Pause, Play, SlidersHorizontal } from 'lucide-react';
+import { copyLink } from '@/shared/lib/copyLink';
 import { useDock } from '@/shared/lib/dock';
 import { withPlayback } from '../model/playbackLink';
 import usePlayback from '../store';
@@ -22,19 +23,15 @@ export default function PlaybackBar() {
   const speedClass = (value: number) =>
     `h-8 cursor-pointer rounded-full px-2.5 font-mono text-xs ${value === speed ? 'bg-ink text-white' : 'text-muted-foreground hover:bg-sea hover:text-foreground'}`;
 
-  const copyLink = async () => {
+  const copyMoment = async () => {
     const { time, begin, end, icao } = usePlayback.getState();
     const url = withPlayback(new URL(window.location.href), { from: begin, to: end, at: time, icao });
     // The one aircraft of the playback opens too, also when nothing is selected here
     if (icao && !url.searchParams.has('flight')) url.searchParams.set('flight', only?.icao === icao ? only.callsign : icao);
 
-    try {
-      await navigator.clipboard.writeText(url.href);
+    if (await copyLink(url.href)) {
       setCopied(true);
       setTimeout(setCopied, 2000, false);
-    } catch {
-      // No clipboard on http, or not allowed
-      window.prompt('Copy this link', url.href);
     }
   };
 
@@ -78,7 +75,7 @@ export default function PlaybackBar() {
           aria-label={copied ? 'Link copied' : 'Copy link to this moment'}
           title={copied ? 'Link copied' : 'Copy link to this moment'}
           className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-sea hover:text-foreground"
-          onClick={copyLink}
+          onClick={copyMoment}
         >
           {copied ? <Check className="size-4" /> : <Link className="size-4" />}
         </button>

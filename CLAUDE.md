@@ -17,7 +17,7 @@ bun run lint
 bun run build    # tsc -b && vite build
 ```
 
-- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, maneuvers, weather warnings, statistics dates, close aircraft, stream status, measuring, path and its gaps, path files, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
+- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, maneuvers, weather warnings, statistics dates, close aircraft, stream status, measuring, aircraft nearby, path and its gaps, path files, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
 - Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
 - Lint has no errors and no warnings.
 - `vite.config.ts` puts Cesium and the other libraries in chunks of their own, so browsers keep them cached when only the app changes, and copies Cesium's workers and textures to `/cesium/`.
@@ -37,8 +37,9 @@ Code is grouped by feature. `@/` maps to `src/`.
 | `src/features/alerts/` | Alerts about watched aircraft: `store.ts` (the list, `checkAlerts`), `notify.ts` (system notifications), panel, banner and `WatchButton`; `model/alerts.ts` decides what is news |
 | `src/features/weather/` | Weather warnings (SIGMET): `map/sigmetLayer.ts` (loads and draws them), `store.ts` (what is shown), `SigmetCard`; `model/sigmet.ts` puts them in words |
 | `src/features/measure/` | Measuring between two points: `store.ts`, `map/measureLayer.ts`, `MeasureButton`; `model/measure.ts` puts the result in words |
+| `src/features/nearby/` | The aircraft around the visitor: `store.ts` (asks the browser for the position), `map/youLayer.ts` (the visitor's dot), `NearbyButton` and `NearbyPanel` (a panel of the dock, without a button in it); `model/nearby.ts` chooses and describes them |
 | `src/features/search/`, `filter/`, `layers/` | `Search`; `FilterPanel`, `useFilter` and `model/planeFilter.ts` (search and filter rules); `LayerControls` (layers and the base map) |
-| `src/shared/` | No feature knowledge: `api/` (axios `http`, `websocket`), `map/` (`useMap`, `view.ts` camera, `baseMaps.ts`), `lib/` (`geo`, `labels`, `cn`, `dock.ts` which panel of the dock is open, `useMediaQuery`), `ui/` (shadcn) |
+| `src/shared/` | No feature knowledge: `api/` (axios `http`, `websocket`), `map/` (`useMap`, `view.ts` camera, `baseMaps.ts`), `lib/` (`geo`, `labels`, `cn`, `copyLink`, `dock.ts` which panel of the dock is open, `useMediaQuery`), `ui/` (shadcn) |
 
 A feature has the parts it needs: `model/` (pure logic and types, no React, Zustand, axios or Cesium), `api.ts` (its backend calls), stores, `map/` (Cesium layers), `hooks/`, `components/`, and `index.ts`, its public API.
 
@@ -94,7 +95,7 @@ Within 10 km of the camera, `aircraftLayer.arrange` draws airliners as 3D models
 
 ## Playback
 
-The Playback panel replays `track_points` between two times, and stops at the second (`GET /playback?from=&to=&icao=`, at most 15 minutes per request). "Flight number" finds a callsign's flights of the last 7 days (`GET /flights`); choosing one plays back only that aircraft over the flight's times, and an empty field plays back all aircraft. The "Playback this flight" button in `PlaneSheet` (`pickFlight`) fills in and searches the callsign, and chooses that aircraft's newest flight. `usePlayback` also filters by `icao` itself, because an older backend ignores it. `usePlayback` disconnects the live stream; `loader.ts` loads 10-minute chunks ahead of the clock, and `clock.ts` draws every aircraft each frame with `positionAt` (`playback/model/playback.ts`), which interpolates between the stored points and hides an aircraft after a gap of more than 2 minutes. Once a second it fills `useCat021.aircrafts`, so search, filter, the sheet and map clicks work as live, and gives the flight path the selected aircraft's points up to the clock (`setPlaybackPath`; `/tracks` is not loaded meanwhile). Its `asterixType` is `History`. The slider seeks (`seek`): inside the loaded chunks it only moves the clock; outside them it loads again from there, 300 ms after the slider stops. "Back to live" reconnects. The sheet computes progress, arrival and phase at the playback clock (`timeOf` in `flight/model/flightTimes.ts`), but its flight plan is today's. "Playback this flight" is hidden during playback, where the panel chooses. `FlightHistory`, in the sheet's Aircraft tab, lists every stored flight of the aircraft (`GET /flights?icao=`); a click fills in the panel.
+The Playback panel replays `track_points` between two times, and stops at the second (`GET /playback?from=&to=&icao=`, at most 15 minutes per request). "Flight number" finds a callsign's flights of the last 7 days (`GET /flights`); choosing one plays back only that aircraft over the flight's times, and an empty field plays back all aircraft. The "Playback" button in `PlaneSheet` (`pickFlight`) fills in and searches the callsign, and chooses that aircraft's newest flight. `usePlayback` also filters by `icao` itself, because an older backend ignores it. `usePlayback` disconnects the live stream; `loader.ts` loads 10-minute chunks ahead of the clock, and `clock.ts` draws every aircraft each frame with `positionAt` (`playback/model/playback.ts`), which interpolates between the stored points and hides an aircraft after a gap of more than 2 minutes. Once a second it fills `useCat021.aircrafts`, so search, filter, the sheet and map clicks work as live, and gives the flight path the selected aircraft's points up to the clock (`setPlaybackPath`; `/tracks` is not loaded meanwhile). Its `asterixType` is `History`. The slider seeks (`seek`): inside the loaded chunks it only moves the clock; outside them it loads again from there, 300 ms after the slider stops. "Back to live" reconnects. The sheet computes progress, arrival and phase at the playback clock (`timeOf` in `flight/model/flightTimes.ts`), but its flight plan is today's. That button and Share are hidden during playback, where the panel chooses. `FlightHistory`, in the sheet's Aircraft tab, lists every stored flight of the aircraft (`GET /flights?icao=`); a click fills in the panel.
 
 The link button in `PlaybackBar` copies a link to the moment on screen: `?from=&to=&at=&icao=` (unix ms, `model/playbackLink.ts`) next to `flight`, which selects the aircraft once it is there. `App` opens such a link instead of the live stream, and removes it from the address bar.
 
@@ -120,6 +121,13 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 `MeasureButton` switches measuring on. `MapView` then gives clicks to `useMeasure` instead of selecting: an aircraft or airport counts as itself, because the ground behind a flying aircraft can be far away. The flying time uses the speed of the aircraft measured from, else 450 kt.
 
 `PathDownload` in `PlaneSheet` saves the path on the map as KML or CSV (`flight/model/pathExport.ts`): the points as stored, without the rounded corners. Altitudes are pressure altitudes, so near the ground they can be some hundred feet off.
+
+## Near me, sharing and installing
+
+- "Aircraft near me" lists the 10 nearest flying aircraft within 100 km, with distance and compass direction. Never send the visitor's position to the backend: the panel promises that. OpenStreetMap does see which map tiles are loaded around it.
+- `ShareButton` in `PlaneSheet` shares the address bar's link: the share menu on touch screens, else the clipboard.
+- `public/manifest.webmanifest` lets phones install the app. There is no service worker: browsers no longer need one to install, and a cached map would show old aircraft. `icon-192.png` and `icon-512.png` are `logo.svg` on white, small enough for Android's round mask.
+- Location, share menu, clipboard and installing only work on https or localhost, not on the network address of `bun run dev`.
 
 ## Working with the map
 

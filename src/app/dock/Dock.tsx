@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Bell, Filter, History, Info, Layers, type LucideIcon } from 'lucide-react';
+import { Bell, Filter, History, Info, Layers, Navigation, type LucideIcon } from 'lucide-react';
 import { useDock, type DockId } from '@/shared/lib/dock';
 import useMediaQuery, { DESKTOP } from '@/shared/lib/useMediaQuery';
 import { Popover, PopoverAnchor, PopoverContent } from '@/shared/ui/popover';
@@ -8,6 +8,7 @@ import { useCat021, useStreamStatus } from '@/features/traffic';
 import { AlertsPanel } from '@/features/alerts';
 import { FilterPanel } from '@/features/filter';
 import { LayerControls } from '@/features/layers';
+import { NearbyPanel } from '@/features/nearby';
 import { PlaybackBar, PlaybackPanel, usePlayback } from '@/features/playback';
 import { usePlaneSheet } from '@/features/flight';
 import About from '../About';
@@ -18,6 +19,8 @@ const PANELS: Record<DockId, { title: string; icon: LucideIcon; Content: () => R
   layer: { title: 'Layers', icon: Layers, Content: LayerControls },
   playback: { title: 'Playback', icon: History, Content: PlaybackPanel },
   alerts: { title: 'Alerts', icon: Bell, Content: AlertsPanel },
+  // Opened by the button on the map
+  nearby: { title: 'Aircraft near me', icon: Navigation, Content: NearbyPanel },
   about: { title: 'About Air Trail', icon: Info, Content: About },
 };
 
