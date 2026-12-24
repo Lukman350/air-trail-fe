@@ -166,24 +166,17 @@ test('keeps turning between reports, and then flies straight', () => {
   expect((Math.atan2(next.longitude! - longitude!, next.latitude! - latitude!) * 180) / Math.PI).toBeCloseTo(39, 1);
 });
 
-test('a radar track only keeps turning once two reports agree on the turn', () => {
+test('a radar track keeps turning too, also when a position is repeated', () => {
   const { interpolator, at } = setup();
   const radar = (heading: number, positionTimeMs: number) => ({ ...report(100, positionTimeMs, heading), asterixType: 'Cat048' }) as Cat021;
   at(T);
   interpolator.updateAircraft('a', radar(90, T));
   at(T + 5_000);
-  // A heading that is off: no turn
-  interpolator.updateAircraft('a', radar(85, T + 5_000));
-  expect(at(T + 9_900).heading).toBeCloseTo(85, 3);
-  // Back again, the other way: still none
-  interpolator.updateAircraft('a', radar(95, T + 10_000));
-  expect(at(T + 14_900).heading).toBeCloseTo(95, 3);
-  // On in the same direction: the slower of the two, 1 degree a second
-  interpolator.updateAircraft('a', radar(100, T + 15_000));
-  expect(at(T + 19_900).heading).toBeCloseTo(104.9, 3);
-  // The same position again does not end the turn
-  interpolator.updateAircraft('a', radar(100, T + 15_000));
-  expect(at(T + 24_900).heading).toBeCloseTo(109.9, 3);
+  // 1 degree a second to the right
+  interpolator.updateAircraft('a', radar(95, T + 5_000));
+  expect(at(T + 9_900).heading).toBeCloseTo(99.9, 3);
+  interpolator.updateAircraft('a', radar(95, T + 5_000));
+  expect(at(T + 14_900).heading).toBeCloseTo(104.9, 3);
 });
 
 test('a radar track slides slowly to a corrected position', () => {

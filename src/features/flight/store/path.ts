@@ -11,6 +11,10 @@ let selected: string | undefined;
 let points: PathPoint[] = [];
 // During playback the path comes from the playback, not from /tracks
 let playback = false;
+let loadedAt = 0;
+
+// The backend smooths radar points a minute after they came in
+const RADAR_RELOAD = 30_000;
 
 const lastTime = (list: PathPoint[]) => list.at(-1)?.[3] ?? 0;
 
@@ -25,6 +29,8 @@ export async function loadPath() {
   const icaoAddress = selected;
 
   if (!icaoAddress || playback) return;
+
+  loadedAt = Date.now();
 
   try {
     const data = await fetchPath(icaoAddress);
@@ -52,7 +58,9 @@ export function setPlaybackPath(next: PathPoint[] | null) {
 
 /** Extends the path. The backend decides which reports become path points. */
 export function updatePath(report: Cat021, delay: number) {
-  if (report.icaoAddress !== selected || !report.pathTimeMs) return;
+  if (report.icaoAddress !== selected) return;
+  if (report.asterixType === 'Cat048' && Date.now() - loadedAt > RADAR_RELOAD) loadPath();
+  if (!report.pathTimeMs) return;
 
   // On the ground the aircraft is drawn late, and its path must not run ahead of it
   if (delay) setTimeout(addPoint, delay, report);

@@ -31,8 +31,6 @@ interface AircraftState {
   groundHeading?: number;
   /** Degrees a second, to the right. Only in the air. */
   turnRate: number;
-  /** The turn between the last two headings. For radar it only becomes turnRate once confirmed. */
-  measuredTurn: number;
   /** Flight levels a second, up. Only in the air. */
   climbRate: number;
   receivedAt: number;
@@ -121,26 +119,18 @@ const offsetAt = ({ receivedAt, offset, drift, fadeDuration }: AircraftState, no
 /** Shortest way round from one heading to another, between -180 and 180. */
 const turnTo = (from: number, to: number) => ((((to - from + 180) % 360) + 360) % 360) - 180;
 
-/** How fast the aircraft turns, from its last two headings. Radar headings wobble, so there two turns in a row must agree. */
-function getTurn(report: Cat021, time: number, previous?: AircraftState): Pick<AircraftState, 'turnRate' | 'measuredTurn'> {
-  const none = { turnRate: 0, measuredTurn: 0 };
-
-  if (!previous || report.onGround || report.heading == null || previous.report.heading == null || report.asterixType !== previous.report.asterixType) return none;
+/** How fast the aircraft turns, from its last two headings. */
+function getTurnRate(report: Cat021, time: number, previous?: AircraftState) {
+  if (!previous || report.onGround || report.heading == null || previous.report.heading == null || report.asterixType !== previous.report.asterixType) return 0;
 
   const seconds = (time - previous.trail[previous.trail.length - 1].time) / 1000;
 
   // The same position again
-  if (seconds < 0.5) return { turnRate: previous.turnRate, measuredTurn: previous.measuredTurn };
+  if (seconds < 0.5) return previous.turnRate;
 
   const rate = turnTo(previous.report.heading, report.heading) / seconds;
 
-  if (seconds > 20 || Math.abs(rate) > MAX_AIR_TURN_RATE) return none;
-  if (report.asterixType !== 'Cat048') return { turnRate: rate, measuredTurn: rate };
-
-  const before = previous.measuredTurn;
-  const slowest = Math.abs(before) < Math.abs(rate) ? before : rate;
-
-  return { turnRate: before * rate > 0 ? slowest : 0, measuredTurn: rate };
+  return seconds > 20 || Math.abs(rate) > MAX_AIR_TURN_RATE ? 0 : rate;
 }
 
 /** How fast the aircraft climbs, from its last two reports. Without this it is drawn 100 m too low in every climb. */
@@ -202,7 +192,7 @@ export class Cat021Interpolator {
     const time = report.positionTimeMs ?? now;
     const next: AircraftState = {
       report,
-      ...getTurn(report, time, previous),
+      turnRate: getTurnRate(report, time, previous),
       climbRate: getClimbRate(report, time, previous),
       receivedAt: now,
       offset: NO_OFFSET,
