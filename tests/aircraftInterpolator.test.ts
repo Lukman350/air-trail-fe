@@ -288,3 +288,17 @@ test('a landing aircraft brakes smoothly when the ground radar takes over', () =
   expect(Math.max(...changes)).toBeLessThan(25);
   expect(Math.min(...speeds)).toBeGreaterThan(0);
 });
+
+test('keeps climbing between reports, and tells the altitude it draws', () => {
+  const { interpolator, at } = setup();
+  // 3,000 ft a minute, a report every 5 s
+  const climbing = (seconds: number) => ({ ...report(100 + seconds * 0.00167, T + seconds * 1000), flightLevel: 50 + seconds / 2 });
+
+  for (let seconds = 0; seconds <= 30; seconds += 5) {
+    at(T + seconds * 1000);
+    interpolator.updateAircraft('a', climbing(seconds));
+  }
+
+  expect(Math.abs(at(T + 33_000).flightLevel! - 66.5)).toBeLessThan(0.5);
+  expect(interpolator.getPosition('a')!.flightLevel).toBeCloseTo(at(T + 33_000).flightLevel!, 6);
+});
