@@ -1,13 +1,20 @@
 import { WebSocketClient } from '@/shared/api/websocket';
 import { loadPath, updatePath } from '@/features/flight';
 import type { BBox, Cat021, Cat021Message } from './model/cat021';
+import type { StreamTimes } from './model/streamStatus';
 import useCat021 from './store';
 
 let ws: WebSocketClient<BBox, Cat021Message | Cat021Message[]> | null = null;
+let times: StreamTimes | null = null;
+
+/** When the stream was opened and last sent something; null without one, as in playback. */
+export const getStreamTimes = () => times;
 
 function onMessageReceived(message: Cat021Message | Cat021Message[]) {
   const { updateAircrafts, remove } = useCat021.getState();
   const reports: Cat021[] = [];
+
+  if (times) times.messageAt = Date.now();
 
   // An older backend sends one aircraft per message
   for (const data of [message].flat()) {
@@ -32,6 +39,8 @@ function onMessageReceived(message: Cat021Message | Cat021Message[]) {
 /** Opens the live traffic stream; does nothing while it is open. */
 export function connectTraffic() {
   if (ws) return;
+
+  times = { startedAt: Date.now() };
 
   const protocol = import.meta.env.VITE_API_URL.startsWith('https') ? 'wss' : 'ws';
   ws = new WebSocketClient<BBox, Cat021Message | Cat021Message[]>(`${protocol}://${import.meta.env.VITE_APP_DOMAIN}/ws/cat021-track`, {
@@ -63,4 +72,5 @@ export function disconnectTraffic() {
   }
 
   ws = null;
+  times = null;
 }
