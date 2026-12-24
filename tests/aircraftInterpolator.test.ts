@@ -230,6 +230,23 @@ test('a standing aircraft takes the heading the backend remembers', () => {
   expect(at(T + 13000).heading).toBe(153);
 });
 
+test('a standing aircraft that the radar moves around keeps its heading, and turns to it without a jerk', () => {
+  const { interpolator, at } = setup();
+  const standing = (latitude: number, heading: number, second: number) => ({ ...groundReport(latitude, 100, T + second * 1000), speed: 1, heading }) as Cat021;
+  at(T);
+  interpolator.updateAircraft('a', standing(0, 90, 0));
+  // 60 m north and back, as from a reflection
+  for (let second = 1; second <= 60; second++) {
+    if (second % 6 === 0) interpolator.updateAircraft('a', standing(second % 12 ? 0.00054 : 0, 90, second));
+    expect(at(T + second * 1000).heading).toBeCloseTo(90, 3);
+  }
+  interpolator.updateAircraft('a', standing(0, 180, 61));
+  expect(at(T + 61_000).heading).toBeCloseTo(115, 0);
+  at(T + 63_000);
+  at(T + 64_000);
+  expect(at(T + 65_000).heading).toBeCloseTo(180, 3);
+});
+
 test('corrections do not make the aircraft surge with every report', () => {
   const { interpolator, at } = setup();
   at(T);
