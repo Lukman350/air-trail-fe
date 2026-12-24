@@ -39,7 +39,7 @@ Code is grouped by feature. `@/` maps to `src/`.
 | `src/features/measure/` | Measuring between two points: `store.ts`, `map/measureLayer.ts`, `MeasureButton`; `model/measure.ts` puts the result in words |
 | `src/features/nearby/` | The aircraft around the visitor: `store.ts` (asks the browser for the position), `map/youLayer.ts` (the visitor's dot), `NearbyButton` and `NearbyPanel` (a panel of the dock, without a button in it); `model/nearby.ts` chooses and describes them |
 | `src/features/search/`, `filter/`, `layers/` | `Search`; `FilterPanel`, `useFilter` and `model/planeFilter.ts` (search and filter rules); `LayerControls` (layers and the base map) |
-| `src/shared/` | No feature knowledge: `api/` (axios `http`, `websocket`), `map/` (`useMap`, `view.ts` camera, `baseMaps.ts`), `lib/` (`geo`, `labels`, `cn`, `copyLink`, `dock.ts` which panel of the dock is open, `useMediaQuery`), `ui/` (shadcn) |
+| `src/shared/` | No feature knowledge: `api/` (axios `http`, `websocket`), `map/` (`useMap`, `view.ts` camera, `baseMaps.ts`), `lib/` (`geo`, `labels`, `cn`, `copyLink`, `dock.ts` which panel of the dock is open, `i18n.ts` and `indonesian.ts` the texts in two languages, `useMediaQuery`), `ui/` (shadcn) |
 
 A feature has the parts it needs: `model/` (pure logic and types, no React, Zustand, axios or Cesium), `api.ts` (its backend calls), stores, `map/` (Cesium layers), `hooks/`, `components/`, and `index.ts`, its public API.
 
@@ -154,6 +154,16 @@ The look is a light "day chart" (`docs/superpowers/specs/2026-12-10-ui-revamp-de
 `.env` **is tracked by git**, and `VITE_*` values end up in the public bundle, so never put secrets there.
 - `VITE_API_URL`: backend base URL with scheme.
 - `VITE_APP_DOMAIN`: backend host (and port) without scheme, for the WebSocket. `wss` is used when `VITE_API_URL` is https.
+
+## Languages
+
+The app is in Indonesian and English: the visitor's choice in About (`localStorage`), or else the browser's language. Changing it loads the page again, so `t()` also works in constants and in `model/`.
+
+- Write every text that visitors see as `t('No limit')` or `t('{count} now', { count })` from `@/shared/lib/i18n`, and add its Indonesian to `indonesian.ts`. Without that the type check fails; a test finds translations that nothing uses. The key is the English text, so changing a text changes both files.
+- Never build a sentence from pieces: the word order differs ("light rain" is "hujan ringan").
+- Dates, times and numbers go through `formatTime` and `formatNumber`, not `toLocaleString`.
+- `FlightPhase` stays English in the code, because it is also a key; it is translated where it is shown.
+- Check a new text at phone width in Indonesian, which is often longer.
 
 ## Conventions
 

@@ -7,6 +7,7 @@ import { airportLayer } from '@/features/airport';
 import { sigmetLayer, useSigmets } from '@/features/weather';
 import useMap from '@/shared/map/useMap';
 import { BASE_MAPS, type BaseMapId } from '@/shared/map/baseMaps';
+import { t } from '@/shared/lib/i18n';
 
 function LayerToggle({ id, label, icon: Icon, layer, note }: { id: string; label: string; icon: LucideIcon; layer: { visible: boolean }; note?: string }) {
   const [visible, setVisible] = useState(layer.visible);
@@ -39,20 +40,20 @@ export default function LayerControls() {
   return (
     <div className="grid gap-4">
       <div className="grid gap-3">
-        <LayerToggle id="layer-plane" label="Aircraft" icon={PlaneIcon} layer={aircraftLayer} />
-        <LayerToggle id="layer-airport" label="Airports" icon={TowerControl} layer={airportLayer} />
-        <LayerToggle id="layer-vehicle" label="Airport vehicles" icon={Truck} layer={vehicleLayer} />
+        <LayerToggle id="layer-plane" label={t('Aircraft')} icon={PlaneIcon} layer={aircraftLayer} />
+        <LayerToggle id="layer-airport" label={t('Airports')} icon={TowerControl} layer={airportLayer} />
+        <LayerToggle id="layer-vehicle" label={t('Airport vehicles')} icon={Truck} layer={vehicleLayer} />
         <LayerToggle
           id="layer-sigmet"
-          label="Weather warnings"
+          label={t('Weather warnings')}
           icon={CloudLightning}
           layer={sigmetLayer}
-          note={failed ? 'Not available' : sigmets && (sigmets.length ? `${sigmets.length} now` : 'None now')}
+          note={failed ? t('Not available') : sigmets && (sigmets.length ? t('{count} now', { count: sigmets.length }) : t('None now'))}
         />
       </div>
 
       <fieldset className="grid gap-2 border-t border-line pt-3">
-        <legend className="mb-1 text-xs text-muted-foreground">Base map</legend>
+        <legend className="mb-1 text-xs text-muted-foreground">{t('Base map')}</legend>
         {(Object.keys(BASE_MAPS) as BaseMapId[]).map((id) => (
           <label key={id} className="flex items-center gap-3 text-sm">
             <input type="radio" name="base-map" value={id} checked={baseMap === id} onChange={() => setBaseMap(id)} className="size-4 accent-signal" />

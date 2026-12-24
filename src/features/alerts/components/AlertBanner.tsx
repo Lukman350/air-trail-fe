@@ -1,4 +1,5 @@
 import { Bell, X } from 'lucide-react';
+import { t } from '@/shared/lib/i18n';
 import useAlerts, { openBanner } from '../store';
 
 /** The newest alerts of watched aircraft, at the bottom left of the map, until they are closed. */
@@ -15,7 +16,7 @@ export default function AlertBanner() {
               <span className="font-mono font-medium">{banner.name}</span> {banner.text}
             </span>
           </button>
-          <button type="button" aria-label={`Close alert for ${banner.name}`} className="cursor-pointer rounded-r-full p-2 pr-3 text-muted-foreground hover:text-foreground" onClick={() => dismiss(banner.id)}>
+          <button type="button" aria-label={t('Close alert for {name}', { name: banner.name })} className="cursor-pointer rounded-r-full p-2 pr-3 text-muted-foreground hover:text-foreground" onClick={() => dismiss(banner.id)}>
             <X className="size-4" />
           </button>
         </div>

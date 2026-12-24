@@ -2,6 +2,7 @@ import { Plane, PlaneLanding, PlaneTakeoff, TowerControl, type LucideIcon } from
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import type { FlightPhase } from '../model/flightPhase';
 import { formatDuration, formatTimeZone, getDelay } from '../model/flightTimes';
+import { CLOCK, formatTime, language, t } from '@/shared/lib/i18n';
 import useFlightRoute from '../hooks/useFlightRoute';
 
 const phaseIcons: Record<FlightPhase, LucideIcon> = {
@@ -22,10 +23,11 @@ interface TimeRowProps {
 }
 
 function TimeRow({ label, time, timeZone = 'UTC', delay }: TimeRowProps) {
-  const [clock, period] = time ? new Date(time).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).split(/\s/) : ['—'];
+  // Indonesian has no AM and PM
+  const [clock, period] = !time ? ['—'] : language === 'id' ? [formatTime(time, { timeZone, ...CLOCK })] : new Date(time).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).split(/\s/);
   // Scheduled arrival does not include taxiing, so half an hour is normal
   const color = delay === undefined ? '' : delay >= 60 ? 'bg-red-600' : delay > 30 ? 'bg-amber-500' : 'bg-green-600';
-  const delayText = delay === undefined ? '' : `${Math.abs(delay)} minutes ${delay < 0 ? 'before' : 'after'} schedule`;
+  const delayText = delay === undefined ? '' : t(delay < 0 ? '{minutes} minutes before schedule' : '{minutes} minutes after schedule', { minutes: Math.abs(delay) });
 
   return (
     <div className="flex items-baseline justify-between bg-muted px-2 py-1.5">
@@ -62,11 +64,11 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
           {/* The cruise icon points up and to the right */}
           <PhaseIcon aria-hidden className={phase === 'Cruise' ? 'size-5 rotate-45' : 'size-5'} />
         </div>
-        <TimeRow label="Scheduled" time={times.scheduledDeparture} timeZone={origin.timeZone} />
-        <TimeRow label="Scheduled" time={times.scheduledArrival} timeZone={target.timeZone} />
-        <TimeRow label="Actual" time={times.departure} timeZone={origin.timeZone} />
+        <TimeRow label={t('Scheduled')} time={times.scheduledDeparture} timeZone={origin.timeZone} />
+        <TimeRow label={t('Scheduled')} time={times.scheduledArrival} timeZone={target.timeZone} />
+        <TimeRow label={t('Actual')} time={times.departure} timeZone={origin.timeZone} />
         <TimeRow
-          label={times.hasLanded ? 'Actual' : 'Estimated'}
+          label={times.hasLanded ? t('Actual') : t('Estimated')}
           time={times.arrival}
           timeZone={target.timeZone}
           delay={times.scheduledArrival && times.arrival ? getDelay(times.scheduledArrival, times.arrival) : undefined}
@@ -75,22 +77,22 @@ export default function FlightCard({ plane, phase }: { plane: Cat021; phase: Fli
 
       {progress && (
         <>
-          <div role="progressbar" aria-label="Flight progress" aria-valuenow={progress.percent} className="relative mx-2.5 mt-4 mb-2.5 h-1 rounded-full bg-muted">
+          <div role="progressbar" aria-label={t('Flight progress')} aria-valuenow={progress.percent} className="relative mx-2.5 mt-4 mb-2.5 h-1 rounded-full bg-muted">
             <div className="h-full rounded-full bg-signal" style={{ width: `${progress.percent}%` }} />
             <Plane className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rotate-45 fill-foreground text-foreground" style={{ left: `${progress.percent}%` }} />
           </div>
           <div className="flex justify-between">
             <span>
-              {Math.round(progress.flown)} km{times.departure && `, ${formatDuration(now - times.departure)} ago`}
+              {Math.round(progress.flown)} km{times.departure && `, ${t('{duration} ago', { duration: formatDuration(now - times.departure) })}`}
             </span>
             <span>
-              {Math.round(progress.left)} km{times.arrival && !times.hasLanded && `, in ${formatDuration(times.arrival - now)}`}
+              {Math.round(progress.left)} km{times.arrival && !times.hasLanded && `, ${t('in {duration}', { duration: formatDuration(times.arrival - now) })}`}
             </span>
           </div>
         </>
       )}
 
-      {leg && <p className="mt-2 italic">No flight plan. This is the usual route of {plane.callsign}.</p>}
+      {leg && <p className="mt-2 italic">{t('No flight plan. This is the usual route of {callsign}.', { callsign: plane.callsign })}</p>}
     </div>
   );
 }

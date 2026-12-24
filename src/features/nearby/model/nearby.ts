@@ -2,11 +2,12 @@
 import { courseTo, distanceKm, type LatLon } from '@/features/flight/model/flightProgress';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import { getLostTime } from '@/features/traffic/model/estimate';
+import { formatNumber, t } from '@/shared/lib/i18n';
 
 // Kilometres. Further away an airliner at cruise is hard to see, also on a clear day.
 export const MAX_DISTANCE = 100;
 const MAX_RESULTS = 10;
-const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
 /** The flying aircraft around a position, the nearest first. Not those that no sensor sees: where they are is a guess. */
 export function findNearby(planes: Cat021[], position: LatLon) {
@@ -22,5 +23,5 @@ export function findNearby(planes: Cat021[], position: LatLon) {
 export function describeWhere(position: LatLon, { latitude, longitude }: Pick<Cat021, 'latitude' | 'longitude'>) {
   const km = distanceKm(position, [latitude, longitude]);
 
-  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km ${DIRECTIONS[Math.round(courseTo(position, [latitude, longitude]) / 45) % 8]}`;
+  return `${formatNumber(km, km < 10 ? 1 : 0)} km ${t(DIRECTIONS[Math.round(courseTo(position, [latitude, longitude]) / 45) % 8])}`;
 }

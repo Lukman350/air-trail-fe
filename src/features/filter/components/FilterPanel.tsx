@@ -1,6 +1,7 @@
 import useFilter, { NO_FILTER } from '../store';
 import { useCat021 } from '@/features/traffic';
 import { getAirline, HELICOPTERS, matchesFilter } from '../model/planeFilter';
+import { t } from '@/shared/lib/i18n';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 
@@ -39,9 +40,9 @@ export default function FilterPanel() {
   return (
     <div className="grid grid-cols-2 gap-3">
       <div className="col-span-2 space-y-1">
-        <Label htmlFor="filter-airline">Airline</Label>
+        <Label htmlFor="filter-airline">{t('Airline')}</Label>
         <select id="filter-airline" className={fieldClass} value={filter.airline} onChange={(event) => useFilter.setState({ airline: event.target.value })}>
-          <option value="">All airlines</option>
+          <option value="">{t('All airlines')}</option>
           {getOptions(planes.map(getAirline), filter.airline).map((code) => (
             <option key={code} value={code}>
               {AIRLINE_NAMES[code] ? `${code} - ${AIRLINE_NAMES[code]}` : code}
@@ -50,10 +51,10 @@ export default function FilterPanel() {
         </select>
       </div>
       <div className="col-span-2 space-y-1">
-        <Label htmlFor="filter-type">Aircraft type</Label>
+        <Label htmlFor="filter-type">{t('Aircraft type')}</Label>
         <select id="filter-type" className={fieldClass} value={filter.type} onChange={(event) => useFilter.setState({ type: event.target.value })}>
-          <option value="">All types</option>
-          <option value={HELICOPTERS}>Helicopters</option>
+          <option value="">{t('All types')}</option>
+          <option value={HELICOPTERS}>{t('Helicopters')}</option>
           {getOptions(
             planes.map((plane) => plane.aircraftType),
             filter.type
@@ -63,18 +64,18 @@ export default function FilterPanel() {
         </select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="filter-min">Min altitude (ft)</Label>
+        <Label htmlFor="filter-min">{t('Min altitude (ft)')}</Label>
         <input id="filter-min" type="number" min={0} step={1000} placeholder="0" className={fieldClass} value={filter.minAltitude} onChange={(event) => useFilter.setState({ minAltitude: event.target.value })} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="filter-max">Max altitude (ft)</Label>
-        <input id="filter-max" type="number" min={0} step={1000} placeholder="No limit" className={fieldClass} value={filter.maxAltitude} onChange={(event) => useFilter.setState({ maxAltitude: event.target.value })} />
+        <Label htmlFor="filter-max">{t('Max altitude (ft)')}</Label>
+        <input id="filter-max" type="number" min={0} step={1000} placeholder={t('No limit')} className={fieldClass} value={filter.maxAltitude} onChange={(event) => useFilter.setState({ maxAltitude: event.target.value })} />
       </div>
       <p className="self-center text-sm text-muted-foreground">
-        {planes.filter((plane) => matchesFilter(plane, filter)).length} of {planes.length} aircraft
+        {t('{count} of {total} aircraft', { count: planes.filter((plane) => matchesFilter(plane, filter)).length, total: planes.length })}
       </p>
       <Button variant="secondary" size="sm" className="cursor-pointer" onClick={() => useFilter.setState(NO_FILTER)}>
-        Reset
+        {t('Reset')}
       </Button>
     </div>
   );

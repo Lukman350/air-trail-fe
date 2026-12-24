@@ -1,3 +1,5 @@
+import { formatNumber, t, type Text } from '@/shared/lib/i18n';
+
 /** A decoded METAR from the backend's /metar, as aviationweather.gov gives it. */
 export interface Metar {
   icaoId: string;
@@ -22,7 +24,7 @@ export interface Metar {
   rawOb: string;
 }
 
-const PHENOMENA: Record<string, string> = {
+const PHENOMENA: Record<string, Text> = {
   TS: 'thunderstorm',
   RA: 'rain',
   DZ: 'drizzle',
@@ -36,7 +38,7 @@ const PHENOMENA: Record<string, string> = {
   SA: 'sand',
 };
 
-const COVERS: Record<string, string> = { FEW: 'Few clouds', SCT: 'Scattered clouds', BKN: 'Broken clouds', OVC: 'Overcast' };
+const COVERS: Record<string, Text> = { FEW: 'Few clouds', SCT: 'Scattered clouds', BKN: 'Broken clouds', OVC: 'Overcast' };
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -45,22 +47,25 @@ export function describeWeather({ wxString, clouds }: Pick<Metar, 'wxString' | '
   const group = wxString?.split(' ')[0];
 
   if (group) {
-    const intensity = group.startsWith('-') ? 'light ' : group.startsWith('+') ? 'heavy ' : '';
-    const nearby = group.includes('VC');
     const codes: string[] = group.replace(/^[-+]|VC/g, '').match(/../g) ?? [];
-    const names = codes.map((code) => PHENOMENA[code]).filter(Boolean);
+    const names = codes.filter((code) => PHENOMENA[code]).map((code) => t(PHENOMENA[code]));
     const showers = codes.includes('SH');
 
     if (names.length || showers) {
-      const text = `${intensity}${names.join(' and ') || 'rain'}${showers ? ' showers' : ''}${nearby ? ' nearby' : ''}`;
-      return capitalize(text.trim());
+      let weather = names.join(t(' and ')) || t('rain');
+      if (showers) weather = t('{weather} showers', { weather });
+      if (group.startsWith('-')) weather = t('light {weather}', { weather });
+      if (group.startsWith('+')) weather = t('heavy {weather}', { weather });
+      if (group.includes('VC')) weather = t('{weather} nearby', { weather });
+
+      return capitalize(weather);
     }
   }
 
   const order = Object.keys(COVERS);
   const cover = clouds?.map(({ cover }) => cover).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
 
-  return (cover && COVERS[cover]) || 'Clear';
+  return t((cover && COVERS[cover]) || 'Clear');
 }
 
 /** Visibility in km: "10+" for the reports' upper limit. */
@@ -70,5 +75,5 @@ export function visibilityKm(visib: Metar['visib']): string | undefined {
 
   const km = Number(visib) * 1.609;
 
-  return Number.isFinite(km) ? String(Math.round(km * 10) / 10) : undefined;
+  return Number.isFinite(km) ? formatNumber(km, Number.isInteger(Math.round(km * 10) / 10) ? 0 : 1) : undefined;
 }

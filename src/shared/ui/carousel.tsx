@@ -5,6 +5,7 @@ import useEmblaCarousel, {
 import { ArrowLeft, ArrowRight } from "lucide-react"
 
 import { cn } from "@/shared/lib/cn"
+import { t } from "@/shared/lib/i18n"
 import { Button } from "@/shared/ui/button"
 
 type CarouselApi = UseEmblaCarouselType[1]
@@ -194,7 +195,7 @@ function CarouselPrevious({
       {...props}
     >
       <ArrowLeft />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only">{t('Previous slide')}</span>
     </Button>
   )
 }
@@ -224,7 +225,7 @@ function CarouselNext({
       {...props}
     >
       <ArrowRight />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only">{t('Next slide')}</span>
     </Button>
   )
 }

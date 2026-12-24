@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/shared/ui/carousel';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { t } from '@/shared/lib/i18n';
 import { cn } from '@/shared/lib/cn';
 import type { JetPhotoImage } from '../model/aftn';
 
@@ -40,7 +41,7 @@ export default function PhotoCarousel({ registration, photos, loading }: PhotoCa
           photos.map((image) => (
             <CarouselItem key={image.Image} className="relative h-[200px] m-0 p-0">
               <div className="relative">
-                <Photo src={image.Image} alt={`${registration}'s Photo`} />
+                <Photo src={image.Image} alt={t('Photo of {registration}', { registration: registration ?? '' })} />
                 <div className="flex justify-between items-center w-full absolute bottom-2 px-2 bg-gradient-to-r from-slate-900 to-slate-100/0">
                   <p className="text-white font-light text-xs truncate w-full">&copy; {image.Photographer}</p>
                   <p className="text-white font-light text-xs truncate w-full">{image.Location}</p>
@@ -50,8 +51,8 @@ export default function PhotoCarousel({ registration, photos, loading }: PhotoCa
           ))
         ) : (
           <CarouselItem className="h-[200px] flex items-center justify-center m-0 p-0">
-            <img src="/assets/images/default-photo.jpg" alt="No Image" />
-            <p className="absolute bottom-4 text-sm text-muted-foreground">No photos of this aircraft</p>
+            <img src="/assets/images/default-photo.jpg" alt="" />
+            <p className="absolute bottom-4 text-sm text-muted-foreground">{t('No photos of this aircraft')}</p>
           </CarouselItem>
         )}
       </CarouselContent>

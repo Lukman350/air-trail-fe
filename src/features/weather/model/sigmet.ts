@@ -1,3 +1,5 @@
+import { t, type Text } from '@/shared/lib/i18n';
+
 /** A warning for aircraft in flight, from GET /sigmets. Heights in feet, times in unix ms. */
 export interface Sigmet {
   firId: string;
@@ -22,34 +24,34 @@ export interface Sigmet {
 }
 
 const HAZARDS: Record<string, string> = {
-  VA: 'Volcanic ash',
-  TS: 'Thunderstorms',
-  TSGR: 'Thunderstorms with hail',
-  TC: 'Tropical cyclone',
-  TURB: 'Turbulence',
-  MTW: 'Mountain waves',
-  ICE: 'Icing',
-  DS: 'Dust storm',
-  SS: 'Sandstorm',
+  VA: t('Volcanic ash'),
+  TS: t('Thunderstorms'),
+  TSGR: t('Thunderstorms with hail'),
+  TC: t('Tropical cyclone'),
+  TURB: t('Turbulence'),
+  MTW: t('Mountain waves'),
+  ICE: t('Icing'),
+  DS: t('Dust storm'),
+  SS: t('Sandstorm'),
 };
 
 const QUALIFIERS: Record<string, string> = {
-  SEV: 'Severe',
-  HVY: 'Heavy',
-  EMBD: 'Hidden in other clouds',
-  OBSC: 'Hidden by haze or smoke',
-  FRQ: 'Close together',
-  SQL: 'In a line',
+  SEV: t('Severe'),
+  HVY: t('Heavy'),
+  EMBD: t('Hidden in other clouds'),
+  OBSC: t('Hidden by haze or smoke'),
+  FRQ: t('Close together'),
+  SQL: t('In a line'),
 };
 
-const CHANGES: Record<string, string> = { NC: 'No change', WKN: 'Weakening', INTSF: 'Intensifying' };
+const CHANGES: Record<string, string> = { NC: t('No change'), WKN: t('Weakening'), INTSF: t('Intensifying') };
 
 const titleCase = (text: string) => text.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase());
-const level = (feet: number) => (feet ? `FL${String(Math.round(feet / 100)).padStart(3, '0')}` : 'ground');
+const level = (feet: number) => (feet ? `FL${String(Math.round(feet / 100)).padStart(3, '0')}` : t('ground'));
 
 function heights({ base, top }: Sigmet) {
-  if (top == null) return base == null ? 'Not given' : `Above ${level(base)}`;
-  return base == null ? `Up to ${level(top)}` : `${titleCase(level(base)).replace(/^Fl/, 'FL')} to ${level(top)}`;
+  if (top == null) return base == null ? t('Not given') : t('Above {level}', { level: level(base) });
+  return base == null ? t('Up to {level}', { level: level(top) }) : t('{base} to {top}', { base: titleCase(level(base)).replace(/^Fl/, 'FL'), top: level(top) });
 }
 
 /** A SIGMET in words. */
@@ -58,7 +60,7 @@ export const describeSigmet = (sigmet: Sigmet) => ({
   // The volcano, or how the weather is
   detail: QUALIFIERS[sigmet.qualifier] ?? titleCase(sigmet.qualifier.replace(/^ERUPTION /, '')),
   heights: heights(sigmet),
-  movement: sigmet.speed ? `${sigmet.direction} at ${sigmet.speed} kt` : 'None reported',
+  movement: sigmet.speed ? t('{direction} at {speed} kt', { direction: t(sigmet.direction as Text), speed: sigmet.speed }) : t('None reported'),
   change: CHANGES[sigmet.change],
   region: titleCase(sigmet.firName.replace(`${sigmet.firId} `, '')),
 });

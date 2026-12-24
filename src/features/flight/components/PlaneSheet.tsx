@@ -8,6 +8,7 @@ import { getManeuver } from '@/features/traffic/model/maneuver';
 import { getLostTime } from '@/features/traffic/model/estimate';
 import { useAirport } from '@/features/airport';
 import { useDock } from '@/shared/lib/dock';
+import { t } from '@/shared/lib/i18n';
 import useMediaQuery, { DESKTOP } from '@/shared/lib/useMediaQuery';
 import { FlightHistory, usePlayback } from '@/features/playback';
 import { WatchButton } from '@/features/alerts';
@@ -85,16 +86,16 @@ export default function PlaneSheet() {
           <div className="min-w-0">
             <SheetTitle className="font-mono text-xl font-semibold tracking-tight">
               {plane?.callsign?.trim() || 'N/A'}
-              {!plane?.vehicle && phase && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">{getLostTime(plane) ? 'Estimated' : (getManeuver(plane) ?? phase)}</span>}
+              {!plane?.vehicle && phase && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">{getLostTime(plane) ? t('Estimated') : (getManeuver(plane) ?? t(phase))}</span>}
             </SheetTitle>
             <SheetDescription className="truncate font-mono text-xs">
-              {plane?.vehicle ? 'Airport vehicle' : [plane?.registration, plane?.aircraftType].filter(Boolean).join(' · ') || plane?.icaoAddress}
+              {plane?.vehicle ? t('Airport vehicle') : [plane?.registration, plane?.aircraftType].filter(Boolean).join(' · ') || plane?.icaoAddress}
             </SheetDescription>
           </div>
           <div className="flex shrink-0 gap-1">
             {plane && !plane.vehicle && <WatchButton name={getFlightId(plane)} />}
             <Button variant={following ? 'default' : 'outline'} size="sm" className="h-7 cursor-pointer" aria-pressed={following} onClick={() => setFollowing(!following)}>
-              <Crosshair /> Follow
+              <Crosshair /> {t('Follow')}
             </Button>
           </div>
         </div>
@@ -107,16 +108,16 @@ export default function PlaneSheet() {
           ) : (
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList>
-                <TabsTrigger value="flight">Flight</TabsTrigger>
-                <TabsTrigger value="aircraft">Aircraft</TabsTrigger>
-                <TabsTrigger value="plan">Flight plan</TabsTrigger>
+                <TabsTrigger value="flight">{t('Flight')}</TabsTrigger>
+                <TabsTrigger value="aircraft">{t('Aircraft')}</TabsTrigger>
+                <TabsTrigger value="plan">{t('Flight plan')}</TabsTrigger>
               </TabsList>
               <TabsContent value="flight" forceMount className={tabClass}>
                 {phase && (routeLoading ? <FlightCardSkeleton /> : <FlightCard plane={plane} phase={phase} />)}
                 {!playbackActive && (
                   <div className="mb-2 grid grid-cols-2 gap-2">
                     <Button variant="outline" size="sm" className="cursor-pointer" onClick={openPlayback}>
-                      <History /> Playback
+                      <History /> {t('Playback')}
                     </Button>
                     <ShareButton name={getFlightId(plane)} />
                   </div>

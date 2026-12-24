@@ -4,6 +4,7 @@ import { useClickedPlane } from '@/features/flight';
 import type { LatLon } from '@/features/flight/model/flightProgress';
 import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';
+import { t } from '@/shared/lib/i18n';
 import youLayer from './map/youLayer';
 
 // Metres from where the aircraft around the visitor fit on the screen
@@ -23,7 +24,7 @@ const useNearby = create<NearbyState>()((set) => ({
     set({ error: undefined });
 
     if (!window.isSecureContext) {
-      set({ error: 'Browsers only share a location with sites on https.' });
+      set({ error: t('Browsers only share a location with sites on https.') });
       return;
     }
 
@@ -37,7 +38,7 @@ const useNearby = create<NearbyState>()((set) => ({
         if (map) panTo(map, Cartesian3.fromDegrees(coords.longitude, coords.latitude), VIEW_RANGE);
       },
       ({ code, PERMISSION_DENIED }) =>
-        set({ error: code === PERMISSION_DENIED ? 'Allow Air Trail to use your location in the settings of your browser, then try again.' : 'Your location could not be found.' }),
+        set({ error: code === PERMISSION_DENIED ? t('Allow Air Trail to use your location in the settings of your browser, then try again.') : t('Your location could not be found.') }),
       { timeout: 15_000, maximumAge: 60_000 }
     );
   },

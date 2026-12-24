@@ -1,4 +1,5 @@
 import { Ruler } from 'lucide-react';
+import { t } from '@/shared/lib/i18n';
 import { Button } from '@/shared/ui/button';
 import { usePlaneSheet } from '@/features/flight';
 import { describeMeasure } from '../model/measure';
@@ -21,11 +22,11 @@ export default function MeasureButton() {
               <>
                 <p className="font-mono font-medium">{result.distance}</p>
                 <p className="text-xs text-muted-foreground">
-                  {['Course ' + result.course, result.time].filter(Boolean).join(' · ')}
+                  {[t('Course {course}', { course: result.course }), result.time].filter(Boolean).join(' · ')}
                 </p>
               </>
             ) : (
-              <p>{from ? 'Choose the second point' : 'Choose two points on the map'}</p>
+              <p>{from ? t('Choose the second point') : t('Choose two points on the map')}</p>
             )}
           </div>
         )}
@@ -33,9 +34,9 @@ export default function MeasureButton() {
       <Button
         variant="outline"
         size="icon"
-        aria-label="Measure distance"
+        aria-label={t('Measure distance')}
         aria-pressed={active}
-        title="Measure distance"
+        title={t('Measure distance')}
         className={`size-11 shrink-0 cursor-pointer rounded-full border-line shadow-lg ${active ? 'bg-ink text-white hover:bg-ink/90 hover:text-white' : 'bg-white'}`}
         onClick={toggle}
       >

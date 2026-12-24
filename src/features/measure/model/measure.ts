@@ -1,5 +1,6 @@
 import { courseTo, distanceKm } from '@/features/flight/model/flightProgress';
 import { formatDuration } from '@/features/flight/model/flightTimes';
+import { formatNumber, t } from '@/shared/lib/i18n';
 
 export interface MeasurePoint {
   latitude: number;
@@ -14,7 +15,7 @@ const CRUISE_SPEED = 450;
 const MIN_SPEED = 50;
 const KM_PER_NM = 1.852;
 
-const round = (value: number) => (value < 100 ? value.toFixed(1) : Math.round(value).toString());
+const round = (value: number) => formatNumber(value, value < 100 ? 1 : 0);
 
 /** The shortest way between two points in words. The time is at the speed of the aircraft measured from, or that of an airliner. */
 export function describeMeasure(from: MeasurePoint, to: MeasurePoint) {
@@ -28,6 +29,6 @@ export function describeMeasure(from: MeasurePoint, to: MeasurePoint) {
     // 359.6 is north, not 360
     course: `${String(Math.round(courseTo(ends[0], ends[1])) % 360).padStart(3, '0')}°`,
     // Less than a minute would show as 00:00
-    time: time >= 60_000 ? `${formatDuration(time)} at ${speed} kt` : undefined,
+    time: time >= 60_000 ? t('{duration} at {speed} kt', { duration: formatDuration(time), speed }) : undefined,
   };
 }

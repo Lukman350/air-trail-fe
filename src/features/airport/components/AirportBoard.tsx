@@ -8,15 +8,16 @@ import { airportTraffic, type Traffic } from '../model/airportTraffic';
 import type { LatLon } from '@/features/flight/model/flightProgress';
 import { formatDuration } from '@/features/flight/model/flightTimes';
 import { useEffect, useState } from 'react';
+import { t } from '@/shared/lib/i18n';
 import { cn } from '@/shared/lib/cn';
 
 const MAX_RANGE = 500_000;
 const MAX_GROUND_RANGE = 5_000;
 
-const TABS = { arrivals: 'Arrivals', departures: 'Departures' } as const;
+const TABS = { arrivals: t('Arrivals'), departures: t('Departures') } as const;
 
 const status = ({ plane, distance, timeLeft }: Traffic, tab: keyof typeof TABS) =>
-  tab === 'arrivals' ? (timeLeft === undefined ? 'Landed' : `in ${formatDuration(timeLeft)}`) : plane.onGround ? 'On ground' : `${Math.round(distance)} km`;
+  tab === 'arrivals' ? (timeLeft === undefined ? t('Landed') : t('in {duration}', { duration: formatDuration(timeLeft) })) : plane.onGround ? t('On ground') : `${Math.round(distance)} km`;
 
 /** The aircraft on the map flying to and from an airport, and its statistics. */
 export default function AirportBoard({ airport, onReplay }: { airport: Airport; onReplay: () => void }) {
@@ -42,7 +43,7 @@ export default function AirportBoard({ airport, onReplay }: { airport: Airport; 
     return known && [known[0], known[1]];
   };
   const traffic = airportTraffic(airport.code, planes, routes, getPosition);
-  const tabs = [...Object.entries(TABS).map(([key, title]) => ({ key: key as keyof typeof TABS, title, count: traffic[key as keyof typeof TABS].length })), { key: 'statistics' as const, title: 'Statistics', count: undefined }];
+  const tabs = [...Object.entries(TABS).map(([key, title]) => ({ key: key as keyof typeof TABS, title, count: traffic[key as keyof typeof TABS].length })), { key: 'statistics' as const, title: t('Statistics'), count: undefined }];
 
   return (
     <div className="mt-4">
@@ -91,9 +92,9 @@ export default function AirportBoard({ airport, onReplay }: { airport: Airport; 
           })}
         </ul>
       ) : (
-        <p className="py-4 text-sm text-muted-foreground">No {TABS[tab].toLowerCase()} on the map right now</p>
+        <p className="py-4 text-sm text-muted-foreground">{tab === 'arrivals' ? t('No arrivals on the map right now') : t('No departures on the map right now')}</p>
       )}
-      <p className="mt-2 text-[11px] text-muted-foreground">{tab === 'statistics' ? 'Only what was received, so some are missing' : 'Usual routes, not flight plans'}</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">{tab === 'statistics' ? t('Only what was received, so some are missing') : t('Usual routes, not flight plans')}</p>
     </div>
   );
 }
