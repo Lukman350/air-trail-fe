@@ -4,7 +4,7 @@ import type { AftnResponse } from '../model/aftn';
 interface PlaneSheetState {
   open: boolean;
   aftn: AftnResponse | null;
-  /** ICAO codes of the airports this callsign usually flies between. Only loaded without AFTN data. */
+  /** ICAO codes of the airports this callsign usually flies between. Only loaded without AFTN data of this flight. */
   usualRoute: string[] | null;
   toggle: () => void;
   openSheet: () => void;

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { AftnResponse } from '@/features/flight/model/aftn';
 import type { PathPoint } from '@/features/flight/model/path';
 import type { Cat021 } from '@/features/traffic/model/cat021';
-import { formatDuration, formatPlan, formatTimeZone, getDelay, getFlightTimes } from '@/features/flight/model/flightTimes';
+import { formatDuration, formatPlan, formatTimeZone, getDelay, getFlightTimes, isNextFlight } from '@/features/flight/model/flightTimes';
 
 const NOW = Date.parse('2026-12-08T11:00:00Z');
 const MINUTE = 60_000;
@@ -51,4 +51,14 @@ test('formats delays, time zones and plans', () => {
   expect(formatPlan({ altitude: 'F350', speed: 'N046', duration: '0210' } as AftnResponse)).toBe('FL350, 460 kt, 02:10');
   expect(formatPlan({ altitude: 'S0920', speed: '', duration: '0410' } as AftnResponse)).toBe('9200 m, 04:10');
   expect(formatPlan({ altitude: '', speed: '', duration: '' } as AftnResponse)).toBe('');
+});
+
+test('a plan that departs later is of the next flight with this callsign', () => {
+  const later = plan({ schedule_departure_utc: '2026-12-08T13:30:00Z' });
+
+  expect(isNextFlight(later, cruising, NOW)).toBeTrue();
+  expect(isNextFlight(later, parked, NOW)).toBeFalse();
+  expect(isNextFlight(plan({ schedule_departure_utc: '2026-12-08T11:30:00Z' }), cruising, NOW)).toBeFalse();
+  expect(isNextFlight(plan({ schedule_departure_utc: '2026-12-08T13:30:00Z', actual_departure_utc: '2026-12-08T09:50:00Z' }), cruising, NOW)).toBeFalse();
+  expect(isNextFlight(plan({}), cruising, NOW)).toBeFalse();
 });

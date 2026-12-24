@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import { fetchAftn, fetchUsualRoute } from '../api';
+import { isNextFlight } from '../model/flightTimes';
+import useClickedPlane from '../store/selection';
 import usePlaneSheet from '../store/sheet';
 
 /**
@@ -23,6 +25,7 @@ export default function useFlightPlan(plane?: Cat021): boolean {
       setLoading(true);
       fetchAftn(callsign)
         .then((aftn) => {
+          if (isNextFlight(aftn, useClickedPlane.getState().plane)) throw new Error('No plan of this flight');
           if (active) setAftn(aftn);
         })
         .catch(() =>

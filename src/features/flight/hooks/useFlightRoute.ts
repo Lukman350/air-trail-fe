@@ -6,7 +6,7 @@ import usePlaneSheet from '../store/sheet';
 import useWaypoint from '../store/waypoints';
 import routeLayer from '../map/routeLayer';
 import { indexAirways, indexWaypoints, routePoints } from '../model/flightRoute';
-import { findLeg, getFlightProgress, type LatLon } from '../model/flightProgress';
+import { findLeg, getCourse, getFlightProgress, type LatLon } from '../model/flightProgress';
 import { formatPlan, getFlightTimes, timeOf } from '../model/flightTimes';
 
 /**
@@ -27,7 +27,7 @@ export default function useFlightRoute(plane: Cat021) {
   const position: LatLon = [plane.latitude, plane.longitude];
   const plannedDeparture = plane.fpDep || aftn?.departure;
   const plannedDestination = plane.fpDest || aftn?.destination;
-  const leg = plannedDeparture || plannedDestination || !usualRoute ? undefined : findLeg(usualRoute, getPosition, position, plane.heading);
+  const leg = plannedDeparture || plannedDestination || !usualRoute ? undefined : findLeg(usualRoute, getPosition, position, getCourse(path, position) ?? plane.heading);
   const [departure, destination] = leg ?? [plannedDeparture, plannedDestination];
 
   // The flight plan can be of another flight than fpDep and fpDest

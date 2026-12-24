@@ -30,7 +30,7 @@ function onMessageReceived(message: Cat021Message | Cat021Message[]) {
   for (const report of reports) {
     // The path must run through the aircraft as drawn. At the reported position it bends aside to reach it.
     // Not on the runway: an aircraft that brakes is drawn up to 200 m too far, and the path would turn back.
-    // Not from radar either: there the drawn position weaves 200 m around the course, the reported one 30 m.
+    // Not from radar either: such aircraft are drawn late, so they get to the reported position later.
     const drawn = report.asterixType === 'Cat021' ? interpolator?.getPosition(report.icaoAddress) : undefined;
 
     updatePath({ ...report, ...drawn }, interpolator?.getDelay(report.icaoAddress) ?? 0);

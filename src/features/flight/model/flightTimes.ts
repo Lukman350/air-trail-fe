@@ -31,6 +31,10 @@ function getTimeLeft({ speed, flightLevel }: Cat021, { flown, left }: FlightProg
 /** When the plane's data is from: the playback time in playback, the last report of a lost aircraft, otherwise now. */
 export const timeOf = (plane: Cat021) => (plane.asterixType === 'History' ? new Date(plane.updateTimestamp).getTime() : Date.now() - (getLostTime(plane) ?? 0));
 
+/** Whether a plan is of a later flight with the same callsign: QFA1 lands in Singapore while QFA1 to London is planned. */
+export const isNextFlight = ({ actual_departure_utc, schedule_departure_utc }: AftnResponse, plane: Cat021 | undefined, now = Date.now()) =>
+  !actual_departure_utc && !plane?.onGround && (plane?.speed ?? 0) > 50 && (parseTime(schedule_departure_utc) ?? 0) > now + HOUR;
+
 /** Aftn must be the plan of this flight. All times are in ms. */
 export function getFlightTimes(plane: Cat021, path: PathPoint[], aftn: AftnResponse | null, progress?: FlightProgress, now = Date.now()): FlightTimes {
   let scheduledDeparture = parseTime(aftn?.schedule_departure_utc);
