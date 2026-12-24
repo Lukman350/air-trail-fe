@@ -25,7 +25,7 @@ interface AircraftState {
   trail: TrailPoint[];
   /** How far behind the aircraft was drawn when the report came in. */
   delay: number;
-  /** Whether the delay grows: while landing and taxiing, not during takeoff. */
+  /** Whether the delay grows: with radar, and while landing and taxiing, not during takeoff. */
   isDelayed: boolean;
   /** Drawn heading on the ground. The ground radar's own heading is wrong at low speed. */
   groundHeading?: number;
@@ -84,15 +84,16 @@ const MAX_CIRCLING_PREDICTION = 30_000;
 /**
  * On the ground things stop and turn at any moment, so a prediction is often wrong. They are drawn
  * this long ago instead, between positions that are already known. A position is up to 7 s old
- * before the next one arrives.
+ * before the next one arrives. Aircraft that only radar sees are drawn late too: a turn shows some seconds
+ * after it began, so the prediction flew past it, 448 m beside the path instead of 131 (p90, 2026-12-24).
  */
-export const GROUND_DELAY = 8000;
+export const DRAW_DELAY = 8000;
 // Knots. Faster than this it is on a runway, where prediction works and a delay would be far behind.
 const MAX_DELAYED_SPEED = 30;
 // The delay grows by 0.3 seconds a second during landing, so the aircraft brakes instead of jumping
 // back. During takeoff it shrinks. Any faster, and a landing aircraft seems to stop on the runway.
 const DELAY_RATE = 0.3;
-// Ground positions are averaged over this time before and after, which rounds corners and braking
+// Positions that are drawn late are averaged over this time before and after, which rounds corners and braking
 const SMOOTHING = 2000;
 // Metres in twice that time. Below it, the heading stays as it is.
 const MIN_MOVE = 3;
@@ -195,6 +196,9 @@ function flyToDestination(from: [number, number], heading: number, speed: number
   return [...destinationPoint(...end, course, Math.min(speed * straight, distance(...end, latitude, longitude))), course];
 }
 
+/** The radar that sees the aircraft. Radars and ADS-B place the same aircraft up to km apart. */
+const radarOf = ({ asterixType, sacSicName }: Cat021) => (asterixType === 'Cat048' ? sacSicName : undefined);
+
 function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat021, time: number) {
   const last = trail.at(-1);
 
@@ -246,13 +250,14 @@ export class Cat021Interpolator {
       offset: NO_OFFSET,
       drift: NO_OFFSET,
       fadeDuration: this.config.correctionDuration,
-      trail: extendTrail(previous?.trail ?? [], report, time),
+      trail: extendTrail(previous ? this.trailFor(report, time, previous) : [], report, time),
       // Fast on the ground radar: braking is a landing, anything else a takeoff
       isDelayed:
-        report.asterixType === 'Cat062' &&
-        (report.flightLevel ?? 0) < 5 &&
-        (!!report.vehicle || report.speed < MAX_DELAYED_SPEED || (!!previous && (report.speed < previous.report.speed || (report.speed === previous.report.speed && previous.isDelayed)))),
-      delay: previous ? this.delayAt(previous, now) : report.onGround ? GROUND_DELAY : 0,
+        report.asterixType === 'Cat048' ||
+        (report.asterixType === 'Cat062' &&
+          (report.flightLevel ?? 0) < 5 &&
+          (!!report.vehicle || report.speed < MAX_DELAYED_SPEED || (!!previous && (report.speed < previous.report.speed || (report.speed === previous.report.speed && previous.isDelayed))))),
+      delay: previous ? this.delayAt(previous, now) : report.onGround || report.asterixType === 'Cat048' ? DRAW_DELAY : 0,
       groundHeading: report.onGround ? (previous ? (previous.groundHeading ?? this.positionAt(previous, now).heading) : (report.heading ?? 0)) : undefined,
     };
 
@@ -371,7 +376,16 @@ export class Cat021Interpolator {
 
     const elapsed = now - receivedAt;
 
-    return isDelayed ? Math.min(delay + elapsed * DELAY_RATE, GROUND_DELAY) : Math.max(delay - elapsed * DELAY_RATE, 0);
+    return isDelayed ? Math.min(delay + elapsed * DELAY_RATE, DRAW_DELAY) : Math.max(delay - elapsed * DELAY_RATE, 0);
+  }
+
+  /** The trail so far. When a radar takes over or ends, it is moved to where the new source sees the aircraft, or that would seem to fly from one to the other. */
+  private trailFor(report: Cat021, time: number, previous: AircraftState) {
+    if (radarOf(report) === radarOf(previous.report)) return previous.trail;
+
+    const [latitude, longitude] = this.locate(previous, time, Infinity);
+
+    return previous.trail.map((point) => ({ ...point, latitude: point.latitude + report.latitude - latitude, longitude: point.longitude + report.longitude - longitude }));
   }
 
   /** Where the aircraft was at a time, or will be when that is after its last report. */
@@ -400,7 +414,7 @@ export class Cat021Interpolator {
     return destinationPoint(...end, report.heading + turn, speed * (seconds - turning));
   }
 
-  /** Direction of movement on the ground, or undefined when standing still. */
+  /** Direction of movement of an aircraft that is drawn late, or undefined when standing still. */
   private directionAt(state: AircraftState, now: number) {
     if (!this.config.animateGround) {
       const [last, previous] = [...state.trail].reverse();
@@ -411,8 +425,9 @@ export class Cat021Interpolator {
     }
 
     const delay = this.delayAt(state, now);
-    const from = this.locate(state, now - delay - SMOOTHING, GROUND_DELAY - delay);
-    const to = this.locate(state, now - delay + SMOOTHING, GROUND_DELAY - delay);
+    const maxPrediction = state.report.onGround ? DRAW_DELAY - delay : Infinity;
+    const from = this.locate(state, now - delay - SMOOTHING, maxPrediction);
+    const to = this.locate(state, now - delay + SMOOTHING, maxPrediction);
     if (distance(...from, ...to) < MIN_MOVE) return undefined;
 
     return bearing(...from, ...to);
@@ -441,20 +456,23 @@ export class Cat021Interpolator {
     }
 
     const delay = this.delayAt(state, now);
-    const maxPrediction = report.onGround ? GROUND_DELAY - delay : report.circling ? MAX_CIRCLING_PREDICTION : Infinity;
+    const maxPrediction = report.onGround ? DRAW_DELAY - delay : report.circling ? MAX_CIRCLING_PREDICTION : Infinity;
     let [latitude, longitude] = this.locate(state, now - delay, maxPrediction);
 
-    if (report.onGround) {
-      const points = [-1, -0.5, 0.5, 1].map((part) => this.locate(state, now - delay + part * SMOOTHING, maxPrediction));
+    if (report.onGround || delay) {
+      // In the air it grows with the delay: set in at once, it would move the aircraft
+      const smoothing = report.onGround ? SMOOTHING : Math.min(delay, SMOOTHING);
+      const points = [-1, -0.5, 0.5, 1].map((part) => this.locate(state, now - delay + part * smoothing, maxPrediction));
 
       latitude = points.reduce((sum, point) => sum + point[0], latitude) / 5;
       longitude = points.reduce((sum, point) => sum + point[1], longitude) / 5;
     }
 
     const offset = offsetAt(state, now);
-    const seconds = (now - state.trail[state.trail.length - 1].time) / 1000;
-    const predicted = Math.max(0, Math.min(seconds, TURN_DURATION));
-    let heading = (report.heading ?? 0) + state.turnRate * predicted;
+    const seconds = (now - delay - state.trail[state.trail.length - 1].time) / 1000;
+    // Below zero when drawn late: the last turn and climb backwards
+    const predicted = Math.max(-delay / 1000, Math.min(seconds, TURN_DURATION));
+    let heading = (!report.onGround && delay ? this.directionAt(state, now) : undefined) ?? (report.heading ?? 0) + state.turnRate * predicted;
     const flightLevel = (report.flightLevel ?? 0) + state.climbRate * predicted;
 
     if (report.destination && seconds * 1000 > STRAIGHT_ON) {

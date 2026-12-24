@@ -1,5 +1,5 @@
 import useClickedPlane from './selection';
-import { GROUND_DELAY } from '@/features/traffic/model/interpolator';
+import { DRAW_DELAY } from '@/features/traffic/model/interpolator';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import pathLayer from '../map/pathLayer';
 import type { PathPoint } from '../model/path';
@@ -38,9 +38,9 @@ export async function loadPath() {
     // Another aircraft may have been clicked while this was loading
     if (icaoAddress !== selected) return;
 
-    // Leave out points that the aircraft, drawn late on the ground, has not reached yet
-    const isLate = useClickedPlane.getState().plane?.asterixType === 'Cat062';
-    const history = isLate ? data.filter((point) => point[3] < Date.now() - GROUND_DELAY) : data;
+    // Leave out points that an aircraft that is drawn late has not reached yet
+    const isLate = ['Cat062', 'Cat048'].includes(useClickedPlane.getState().plane?.asterixType ?? '');
+    const history = isLate ? data.filter((point) => point[3] < Date.now() - DRAW_DELAY) : data;
 
     // Live points may have come in too
     setPoints([...history, ...points.filter((point) => point[3] > lastTime(history))]);
@@ -62,7 +62,7 @@ export function updatePath(report: Cat021, delay: number) {
   if (report.asterixType === 'Cat048' && Date.now() - loadedAt > RADAR_RELOAD) loadPath();
   if (!report.pathTimeMs) return;
 
-  // On the ground the aircraft is drawn late, and its path must not run ahead of it
+  // On the ground and with radar the aircraft is drawn late, and its path must not run ahead of it
   if (delay) setTimeout(addPoint, delay, report);
   else addPoint(report);
 }

@@ -218,17 +218,46 @@ test('keeps turning between reports, and then flies straight', () => {
   expect((Math.atan2(next.longitude! - longitude!, next.latitude! - latitude!) * 180) / Math.PI).toBeCloseTo(39, 1);
 });
 
-test('a radar track keeps turning too, also when a position is repeated', () => {
+test('an aircraft that only radar sees is drawn late, on the way it really flew', () => {
   const { interpolator, at } = setup();
-  const radar = (heading: number, positionTimeMs: number) => ({ ...report(100, positionTimeMs, heading), asterixType: 'Cat048' }) as Cat021;
+  // 360 kt due east, and at 100.05 (30 s) at once due south
+  const radar = (second: number) => {
+    const east = Math.min(second, 30) / 600;
+    return { ...report(100 + east, T + second * 1000, second > 30 ? 180 : 90), latitude: east - second / 600, asterixType: 'Cat048', sacSicName: 'TPG2' } as Cat021;
+  };
+  for (let second = 0; second <= 60; second++) {
+    const { latitude, longitude, heading } = at(T + second * 1000);
+    if (second > 20) {
+      // Metres from the two lines it flew along
+      const aside = Math.min(Math.abs(latitude!), Math.abs(longitude! - 100.05)) * 111_195;
+      expect(aside).toBeLessThan(120);
+      expect(heading!).toBeGreaterThan(89);
+      expect(heading!).toBeLessThan(181);
+    }
+    if (second % 5 === 0) interpolator.updateAircraft('a', radar(second));
+  }
+  expect(interpolator.getDelay('a')).toBe(8000);
+  // 22 seconds after the corner
+  expect(at(T + 60_000).latitude).toBeCloseTo(-22 / 600, 4);
+});
+
+test('when radar takes over, an aircraft falls behind slowly and is not pulled aside', () => {
+  const { interpolator, at } = setup();
+  // The radar sees it 0.01 degrees, 1.1 km, further north
+  const seen = (second: number) => ({ ...report(100 + second / 600, T + second * 1000), latitude: second > 20 ? 0.01 : 0, asterixType: second > 20 ? 'Cat048' : 'Cat021', sacSicName: 'TPG2' }) as Cat021;
+  let last = { latitude: 0, longitude: 100 };
   at(T);
-  interpolator.updateAircraft('a', radar(90, T));
-  at(T + 5_000);
-  // 1 degree a second to the right
-  interpolator.updateAircraft('a', radar(95, T + 5_000));
-  expect(at(T + 9_900).heading).toBeCloseTo(99.9, 3);
-  interpolator.updateAircraft('a', radar(95, T + 5_000));
-  expect(at(T + 14_900).heading).toBeCloseTo(104.9, 3);
+  interpolator.updateAircraft('a', seen(0));
+  for (let second = 1; second <= 90; second++) {
+    const { latitude, longitude } = at(T + second * 1000);
+    expect((latitude! - last.latitude) * 111_195).toBeLessThan(81);
+    // At least 60% of its speed
+    expect((longitude! - last.longitude) * 600).toBeGreaterThan(0.6);
+    last = { latitude: latitude!, longitude: longitude! };
+    if (second % 5 === 0) interpolator.updateAircraft('a', seen(second));
+  }
+  expect(last.latitude).toBeCloseTo(0.01, 4);
+  expect(last.longitude).toBeCloseTo(100 + 82 / 600, 4);
 });
 
 test('a radar track slides slowly to a corrected position', () => {
@@ -238,7 +267,8 @@ test('a radar track slides slowly to a corrected position', () => {
   interpolator.updateAircraft('a', radar(0, T));
   at(T + 4_000);
   interpolator.updateAircraft('a', radar(0.002, T + 4_000));
-  expect(at(T + 11_500).latitude).toBeCloseTo(0.001, 6);
+  // Between the two positions 8 seconds late, and averaged over 4 seconds
+  expect(at(T + 10_000).latitude).toBeCloseTo(0.001, 6);
   expect(at(T + 19_000).latitude).toBeCloseTo(0.002, 6);
 });
 
