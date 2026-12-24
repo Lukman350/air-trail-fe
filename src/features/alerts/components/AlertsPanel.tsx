@@ -4,8 +4,9 @@ import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import useAlerts from '../store';
 import { getPermission } from '../notify';
+import HappeningNow from './HappeningNow';
 
-/** The watched aircraft: add one by name, or remove it. */
+/** What is happening now, and the watched aircraft: add one by name, or remove it. */
 export default function AlertsPanel() {
   const { watched, watch, unwatch } = useAlerts();
   const [name, setName] = useState('');
@@ -13,6 +14,7 @@ export default function AlertsPanel() {
 
   return (
     <div className="grid gap-3">
+      <HappeningNow />
       <form
         className="grid gap-1"
         onSubmit={(event) => {
@@ -21,7 +23,7 @@ export default function AlertsPanel() {
           watch(name).finally(() => setPermission(getPermission()));
         }}
       >
-        <Label htmlFor="alert-name">Callsign or registration</Label>
+        <Label htmlFor="alert-name">Alert me about a callsign or registration</Label>
         <div className="flex gap-2">
           <input id="alert-name" className="h-9 w-full rounded border bg-background px-2 text-sm" placeholder="GIA408 or PK-GPG" value={name} onChange={(event) => setName(event.target.value)} />
           <Button type="submit" size="sm" variant="outline" disabled={!name.trim()}>
@@ -44,7 +46,7 @@ export default function AlertsPanel() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        You get an alert when one appears on the map, comes down below 10,000 ft, or squawks an emergency, while Air Trail is open in a tab.
+        You get an alert when one appears on the map, comes down below 10,000 ft, holds, goes around, or squawks an emergency, while Air Trail is open in a tab.
         {(permission === 'denied' || permission === 'unsupported') && ' This browser does not allow notifications here, so alerts only show on the map.'}
       </p>
     </div>

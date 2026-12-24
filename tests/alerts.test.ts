@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { checkPlane, type WatchState } from '@/features/alerts/model/alerts';
+import { findHappenings } from '@/features/alerts/model/happening';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 
 const MINUTE = 60_000;
@@ -39,4 +40,18 @@ test('coming down through 10,000 ft counts once, and only from higher up', () =>
 test('an emergency squawk counts when it starts or changes', () => {
   expect(alertsOf(plane(0, 300), plane(1, 300, '7700'), plane(2, 300, '7700'), plane(3, 300, '7600'))).toEqual(['emergency', '', 'emergency']);
   expect(alertsOf(undefined, plane(0, 300, '7700'))).toEqual(['appeared,emergency']);
+});
+
+test('a maneuver counts once, also when its mark goes out for a few minutes', () => {
+  const marked = (minute: number, maneuver?: Cat021['maneuver']) => ({ ...plane(minute, 80), maneuver }) as Cat021;
+
+  expect(alertsOf(marked(0), marked(1, 'holding'), marked(2, 'holding'), marked(4), marked(8, 'holding'), marked(9, 'goAround'))).toEqual(['holding', '', '', '', 'goAround']);
+  // Later it is another holding; at the first look it is no news
+  expect(alertsOf(marked(0, 'holding'), marked(1, 'holding'), marked(2), marked(15, 'holding'))).toEqual(['', '', 'holding']);
+});
+
+test('what happens now lists emergencies, go-arounds and holdings in that order', () => {
+  const planes = [{ callsign: 'B', maneuver: 'holding' }, { callsign: 'X' }, { callsign: 'A', maneuver: 'holding' }, { callsign: 'C', maneuver: 'goAround' }, { callsign: 'D', maneuver: 'holding', mode3A: '7700' }] as Cat021[];
+
+  expect(findHappenings(planes).map(({ plane, text }) => `${plane.callsign} ${text}`)).toEqual(['D Emergency', 'C Go-around', 'A Holding', 'B Holding']);
 });
