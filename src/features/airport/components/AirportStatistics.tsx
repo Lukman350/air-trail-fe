@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { fetchAirportStats } from '../api';
-import type { AirportStats } from '../model/airportStats';
+import { addDays, dateAt, startOfDay, type AirportStats } from '../model/airportStats';
 import { replay } from '@/features/playback';
 import { Skeleton } from '@/shared/ui/skeleton';
 
@@ -9,14 +9,53 @@ const CHART_HEIGHT = 64;
 // Around the lowest point of a go-around: the last part of the approach, and the climb and turn after it
 const REPLAY_BEFORE = 3 * 60_000;
 const REPLAY_AFTER = 5 * 60_000;
+// How long the backend keeps positions
+const KEPT_DAYS = 90;
+
+const stepClass = 'cursor-pointer rounded p-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default disabled:opacity-30';
 
 const SERIES = [
   { key: 'arrivals', title: 'Arrivals', color: 'bg-arrival' },
   { key: 'departures', title: 'Departures', color: 'bg-signal' },
 ] as const;
 
-/** Traffic per hour, runways, taxi times and go-arounds of an airport in the last 24 hours. */
-export default function AirportStatistics({ code, timeZone, onReplay }: { code: string; timeZone?: string; onReplay: () => void }) {
+interface Props {
+  code: string;
+  timeZone?: string;
+  onReplay: () => void;
+}
+
+/** Statistics of an airport in the last 24 hours, or on a day there. */
+export default function AirportStatistics(props: Props) {
+  // Empty for the last 24 hours
+  const [day, setDay] = useState('');
+  const today = dateAt(Date.now(), props.timeZone);
+  const first = addDays(today, -KEPT_DAYS);
+
+  return (
+    <>
+      <div className="mt-3 flex items-center gap-1 text-sm">
+        <button type="button" aria-label="Previous day" className={stepClass} disabled={!!day && day <= first} onClick={() => setDay(addDays(day || today, -1))}>
+          <ChevronLeft className="size-4" aria-hidden />
+        </button>
+        <input type="date" aria-label="Day" className="h-7 rounded border bg-background px-1.5 text-xs tabular-nums" min={first} max={today} value={day} onChange={(e) => setDay(e.target.value)} />
+        <button type="button" aria-label="Next day" className={stepClass} disabled={!day} onClick={() => setDay(day < today ? addDays(day, 1) : '')}>
+          <ChevronRight className="size-4" aria-hidden />
+        </button>
+        {day && (
+          <button type="button" className="ml-auto cursor-pointer rounded px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setDay('')}>
+            Last 24 hours
+          </button>
+        )}
+      </div>
+      {/* A year that is still being typed */}
+      {day && (day < first || day > today) ? <p className="py-4 text-sm text-muted-foreground">Only the last {KEPT_DAYS} days are kept</p> : <Statistics {...props} day={day} />}
+    </>
+  );
+}
+
+/** Traffic per hour, runways, taxi times and go-arounds. */
+function Statistics({ code, timeZone, day, onReplay }: Props & { day: string }) {
   // undefined while loading, null when there are none
   const [stats, setStats] = useState<AirportStats | null>();
   const [hovered, setHovered] = useState<number>();
@@ -25,14 +64,15 @@ export default function AirportStatistics({ code, timeZone, onReplay }: { code: 
     let active = true;
     setStats(undefined);
 
-    fetchAirportStats(code)
+    setHovered(undefined);
+    fetchAirportStats(code, day ? startOfDay(day, timeZone) : undefined)
       .then((data) => active && setStats(data))
       .catch(() => active && setStats(null));
 
     return () => {
       active = false;
     };
-  }, [code]);
+  }, [code, day, timeZone]);
 
   if (stats === undefined) return <Skeleton className="mt-3 h-40" />;
   if (stats === null) return <p className="py-4 text-sm text-muted-foreground">No statistics for this airport</p>;
@@ -43,12 +83,12 @@ export default function AirportStatistics({ code, timeZone, onReplay }: { code: 
   const busiest = Math.max(...hours.map((hour) => hour.arrivals + hour.departures));
   const hour = hovered === undefined ? undefined : hours[hovered];
 
-  if (!busiest) return <p className="py-4 text-sm text-muted-foreground">No landings or take-offs received in the last 24 hours</p>;
+  if (!busiest) return <p className="py-4 text-sm text-muted-foreground">No landings or take-offs received {day ? 'on this day' : 'in the last 24 hours'}</p>;
 
   return (
     <div className="mt-3 max-h-64 overflow-y-auto text-sm [scrollbar-width:thin]">
       <p className="flex items-baseline justify-between gap-2 text-[11px] text-muted-foreground">
-        <span className="whitespace-nowrap">{hour ? `${clock(hour.from)}–${clock(hour.from + 3_600_000)}` : 'Last 24 hours'}</span>
+        <span className="whitespace-nowrap">{hour ? `${clock(hour.from)}–${clock(hour.from + 3_600_000)}` : day ? 'Whole day' : 'Last 24 hours'}</span>
         <span className="flex gap-3 tabular-nums">
           {SERIES.map(({ key, title, color }) => (
             <span key={key} className="flex items-center gap-1">
@@ -79,7 +119,7 @@ export default function AirportStatistics({ code, timeZone, onReplay }: { code: 
       <p className="mt-1 flex justify-between text-[11px] tabular-nums text-muted-foreground">
         <span>{clock(hours[0].from)}</span>
         <span>{clock(hours[12].from)}</span>
-        <span>Now</span>
+        <span>{day ? '24:00' : 'Now'}</span>
       </p>
 
       <table className="mt-3 w-full tabular-nums">

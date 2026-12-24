@@ -3,6 +3,8 @@
 import { checkAlerts } from '@/features/alerts';
 import { useCat021 } from '@/features/traffic';
 import { useClickedPlane } from '@/features/flight';
+import { usePlayback } from '@/features/playback';
+import { sigmetLayer } from '@/features/weather';
 
 // The selected plane follows its newest report
 useCat021.subscribe(({ aircrafts }) => {
@@ -16,3 +18,5 @@ useCat021.subscribe(({ aircrafts }) => {
 });
 
 useCat021.subscribe(({ aircrafts }) => checkAlerts(Object.values(aircrafts).map(({ current }) => current)));
+
+usePlayback.subscribe(({ active }) => sigmetLayer.setLive(!active));

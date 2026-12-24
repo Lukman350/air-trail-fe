@@ -8,10 +8,12 @@ import MapBalloon from '@/shared/map/MapBalloon';
 import { aircraftLayer, useCat021 } from '@/features/traffic';
 import { airportLayer, getAirportPosition, AirportBalloon, useAirport } from '@/features/airport';
 import { pathLayer, RouteLegCard, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
+import { SigmetCard, sigmetLayer, useSigmets } from '@/features/weather';
 import type { Airport } from '@/features/airport';
 import type { RouteLeg } from '@/features/flight';
+import type { Sigmet } from '@/features/weather';
 
-type Picked = string | Airport | RouteLeg | undefined;
+type Picked = string | Airport | RouteLeg | Sigmet | undefined;
 
 // Pixels around the mouse. Wider than the gaps in the dashed route line, which cannot be clicked.
 const PICK_SIZE = 11;
@@ -20,6 +22,7 @@ const PICK_SIZE = 11;
 const REPLAY_HEIGHT = 50_000;
 
 const isLeg = (picked: Picked): picked is RouteLeg => typeof picked === 'object' && 'from' in picked;
+const isSigmet = (picked: Picked): picked is Sigmet => typeof picked === 'object' && 'areas' in picked;
 
 export default function MapView() {
   const mapElement = useRef<HTMLDivElement>(null);
@@ -28,6 +31,9 @@ export default function MapView() {
   const [selectedAirport, setSelectedAirport] = useState<Airport>();
   // Only shown while the aircraft whose route it is stays selected
   const [selectedLeg, setSelectedLeg] = useState<{ leg: RouteLeg; position: Cartesian3; icaoAddress?: string }>();
+  const [selectedSigmet, setSelectedSigmet] = useState<{ sigmet: Sigmet; position: Cartesian3 }>();
+  // Not after it ended, or while the layer is off
+  const sigmet = useSigmets((state) => state.sigmets?.find(({ raw }) => raw === selectedSigmet?.sigmet.raw));
   const icaoAddress = useClickedPlane((state) => state.plane?.icaoAddress);
 
   useEffect(() => {
@@ -39,16 +45,19 @@ export default function MapView() {
 
     const { scene } = map;
 
-    for (const primitive of [...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...aircraftLayer.primitives]) {
+    for (const primitive of [...sigmetLayer.primitives, ...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...aircraftLayer.primitives]) {
       if (!scene.primitives.contains(primitive)) scene.primitives.add(primitive);
     }
 
-    // An aircraft's address, an airport, a leg of the route, or nothing
+    // An aircraft's address, an airport, a leg of the route, a weather warning, or nothing
     const pick = (position: Cartesian2): Picked => {
       const top = scene.pick(position, PICK_SIZE, PICK_SIZE);
 
-      // The flown path has no id, and lies on the route
-      return top && !top.id ? scene.drillPick(position, 5, PICK_SIZE, PICK_SIZE).find(({ id }) => id)?.id : top?.id;
+      if (!top || (top.id && !isSigmet(top.id))) return top?.id;
+
+      // The flown path has no id, and lies on the route. A warning's area lies over airports and aircraft on the ground.
+      const ids: Picked[] = scene.drillPick(position, 5, PICK_SIZE, PICK_SIZE).flatMap(({ id }) => id ?? []);
+      return ids.find((id) => !isSigmet(id)) ?? ids[0];
     };
     const handler = new ScreenSpaceEventHandler(scene.canvas);
 
@@ -65,24 +74,25 @@ export default function MapView() {
       const ray = map.camera.getPickRay(position);
       const ground = ray && scene.globe.pick(ray, scene);
 
-      setSelectedAirport(typeof picked === 'object' && !isLeg(picked) ? picked : undefined);
+      setSelectedAirport(typeof picked === 'object' && !isLeg(picked) && !isSigmet(picked) ? picked : undefined);
+      setSelectedSigmet(isSigmet(picked) && ground ? { sigmet: picked, position: ground } : undefined);
       setSelectedLeg(isLeg(picked) && ground ? { leg: picked, position: ground, icaoAddress: useClickedPlane.getState().plane?.icaoAddress } : undefined);
 
       if (typeof picked === 'string') {
         const plane = useCat021.getState().aircrafts[picked]?.current;
 
         if (plane) selectPlane(plane);
-      } else if (picked && !isLeg(picked)) {
+      } else if (picked && !isLeg(picked) && !isSigmet(picked)) {
         useClickedPlane.getState().setFollowing(false);
         panTo(map, getAirportPosition(picked));
       }
     }, ScreenSpaceEventType.LEFT_CLICK);
 
-    const removeArrange = scene.preRender.addEventListener(aircraftLayer.arrange);
+    const removeArrange = [aircraftLayer, sigmetLayer].map((layer) => scene.preRender.addEventListener(layer.arrange));
 
     return () => {
       handler.destroy();
-      removeArrange();
+      removeArrange.forEach((remove) => remove());
     };
   }, [map]);
 
@@ -103,6 +113,11 @@ export default function MapView() {
       {map && selectedLeg && selectedLeg.icaoAddress === icaoAddress && (
         <MapBalloon map={map} position={selectedLeg.position}>
           <RouteLegCard leg={selectedLeg.leg} />
+        </MapBalloon>
+      )}
+      {map && selectedSigmet && sigmet && (
+        <MapBalloon map={map} position={selectedSigmet.position}>
+          <SigmetCard sigmet={sigmet} />
         </MapBalloon>
       )}
     </div>

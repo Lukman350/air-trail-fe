@@ -22,8 +22,9 @@ export async function fetchRoutes(callsigns: string[]): Promise<Record<string, s
   return data;
 }
 
-export async function fetchAirportStats(icao: string): Promise<AirportStats> {
-  const { data } = await axiosApi.get<AirportStats>('/airport_stats', { params: { icao } });
+/** The last 24 hours, or the 24 hours from a time in unix ms. */
+export async function fetchAirportStats(icao: string, from?: number): Promise<AirportStats> {
+  const { data } = await axiosApi.get<AirportStats>('/airport_stats', { params: { icao, from } });
   return data;
 }
 

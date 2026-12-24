@@ -17,7 +17,7 @@ bun run lint
 bun run build    # tsc -b && vite build
 ```
 
-- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, maneuvers, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
+- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, maneuvers, weather warnings, statistics dates, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
 - Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
 - Lint has no errors and no warnings.
 - `vite.config.ts` puts Cesium and the other libraries in chunks of their own, so browsers keep them cached when only the app changes, and copies Cesium's workers and textures to `/cesium/`.
@@ -35,6 +35,7 @@ Code is grouped by feature. `@/` maps to `src/`.
 | `src/features/airport/` | Airports: `store/` (airports, usual routes), `api.ts`, `map/airportLayer.ts`, the balloon (`AirportCard`, `AirportBoard`, `AirportStatistics`, `AirportWeather`); `model/` has the board rules and METAR words |
 | `src/features/playback/` | `store.ts` (state and actions), `loader.ts` (chunks), `clock.ts` (frames), `api.ts`, `PlaybackPanel` (choose what to play), `PlaybackBar` (replaces the dock while playing) |
 | `src/features/alerts/` | Alerts about watched aircraft: `store.ts` (the list, `checkAlerts`), `notify.ts` (system notifications), panel, banner and `WatchButton`; `model/alerts.ts` decides what is news |
+| `src/features/weather/` | Weather warnings (SIGMET): `map/sigmetLayer.ts` (loads and draws them), `store.ts` (what is shown), `SigmetCard`; `model/sigmet.ts` puts them in words |
 | `src/features/search/`, `filter/`, `layers/` | `Search`; `FilterPanel`, `useFilter` and `model/planeFilter.ts` (search and filter rules); `LayerControls` (layers and the base map) |
 | `src/shared/` | No feature knowledge: `api/` (axios `http`, `websocket`), `map/` (`useMap`, `view.ts` camera, `baseMaps.ts`), `lib/` (`geo`, `labels`, `cn`, `dock.ts` which panel of the dock is open, `useMediaQuery`), `ui/` (shadcn) |
 
@@ -70,7 +71,11 @@ Features may use each other's index; traffic and flight import each other. Keep 
 
 Clicking an airport shows `AirportBoard` in its balloon: the aircraft on the map flying there and from there. Upstream sends no flight plan airports (`fpDep` and `fpDest` are always empty), and AFTN has only a third of the callsigns, one request each, so the board uses the callsigns' usual routes (`GET /routes`, cached in `useRoutes`) and `findLeg` (`airport/model/airportTraffic.ts`). Flying aircraft come first: arrivals by expected landing, departures by distance. Above the board, `AirportWeather` shows the airport's METAR from `GET /metar` (`airport/model/metar.ts` puts it in words).
 
-The board's Statistics tab (`AirportStatistics`) shows `GET /airport_stats`: landings and take-offs per hour, runways, taxi times and go-arounds of the last 24 hours. Hours in which the backend did not run show as empty. A click on a go-around plays it back (`replay` in `playback/replay.ts`), from 3 minutes before its lowest point to 5 after, and `MapView` closes the balloon and shows the airport from 50 km up.
+The board's Statistics tab (`AirportStatistics`) shows `GET /airport_stats`: landings and take-offs per hour, runways, taxi times and go-arounds of the last 24 hours, or of a chosen day (`from`, midnight in the airport's time zone). Hours in which the backend did not run show as empty. A click on a go-around plays it back (`replay` in `playback/replay.ts`), from 3 minutes before its lowest point to 5 after, and `MapView` closes the balloon and shows the airport from 50 km up.
+
+## Weather warnings
+
+"Weather warnings" in Layers (off at first) draws the areas of `GET /sigmets`: volcanic ash, thunderstorms, turbulence, icing and others. `sigmetLayer` loads them when it is switched on and every 5 minutes after that. When that fails, warnings stay until they end and Layers says "Not available". Playback hides the layer (`setLive`, from `app/sync.ts`), because only today's warnings are known. A click shows `SigmetCard`, but an aircraft, airport or route leg under the area goes first (`pick` in `MapView`). Its colours (storms, ash, other) were chosen with a colour-blindness check; the label names the hazard.
 
 ## Maneuvers and 3D aircraft
 
@@ -105,7 +110,7 @@ On the ground, prediction looks wrong: things stop and turn, positions jump by 1
 
 - Layers are module-level singletons (`aircraftLayer`, `airportLayer`, `pathLayer`), not React components. Each lists its Cesium collections in `primitives`, which `app/MapView.tsx` adds to the scene. Outside components, read stores with `useX.getState()`.
 - The map only draws when asked (`requestRenderMode`). Call `requestRender()` from `shared/map/useMap.ts` after changing anything.
-- `scene.pick(...).id` tells what was clicked: a string is an aircraft's `icaoAddress`, an object is a `RouteLeg` when it has `from`, else an `Airport`. `MapBalloon` (`shared/map/`) shows a card at a position. A new clickable layer needs its own kind of id.
+- `scene.pick(...).id` tells what was clicked: a string is an aircraft's `icaoAddress`, an object is a `RouteLeg` when it has `from`, a `Sigmet` when it has `areas`, else an `Airport`. `MapBalloon` (`shared/map/`) shows a card at a position. A new clickable layer needs its own kind of id.
 - The selected aircraft is `useClickedPlane`; the map has no selection of its own.
 - Import maths and colour classes (`Cartesian3`, `Color`, `Rectangle`) from `@cesium/core`, the rest from `@cesium/engine`.
 - Cesium takes longitude before latitude, and altitude in metres; convert with `flightLevelToMeters`.
