@@ -6,6 +6,7 @@ import { fetchFlights } from './api';
 import { clearMap, startClock, stopClock } from './clock';
 import { BEFORE, forget, loaded, reload } from './loader';
 import type { FlightSummary } from './model/playback';
+import type { PlaybackLink } from './model/playbackLink';
 
 interface PlaybackState {
   active: boolean;
@@ -37,6 +38,8 @@ interface PlaybackState {
   /** Searches this aircraft's flight number and chooses its flight. */
   pickFlight: (plane: Cat021) => Promise<void>;
   start: (from: number, to: number, icao?: string) => void;
+  /** Starts the playback of a link. name is what the link calls the aircraft. */
+  openLink: (link: PlaybackLink, name?: string) => void;
   stop: () => void;
   setPlaying: (playing: boolean) => void;
   setSpeed: (speed: number) => void;
@@ -104,6 +107,12 @@ const usePlayback = create<PlaybackState>()((set, get) => ({
     set({ active: true, playing: true, time, begin: time, end, icao });
     reload(time, end, icao);
     startClock();
+  },
+  openLink: ({ from, to, at, icao }, name) => {
+    const only = icao ? { icao, callsign: name || icao } : null;
+    set({ from, to, only, query: only?.callsign ?? '' });
+    get().start(from, to, icao);
+    if (at > from) get().seek(at);
   },
   stop: () => {
     forget();

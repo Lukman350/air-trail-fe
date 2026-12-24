@@ -1,10 +1,11 @@
 import { useRef } from 'react';
-import { Filter, History, Info, Layers, type LucideIcon } from 'lucide-react';
+import { Bell, Filter, History, Info, Layers, type LucideIcon } from 'lucide-react';
 import { useDock, type DockId } from '@/shared/lib/dock';
 import useMediaQuery, { DESKTOP } from '@/shared/lib/useMediaQuery';
 import { Popover, PopoverAnchor, PopoverContent } from '@/shared/ui/popover';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
 import { useCat021 } from '@/features/traffic';
+import { AlertsPanel } from '@/features/alerts';
 import { FilterPanel } from '@/features/filter';
 import { LayerControls } from '@/features/layers';
 import { PlaybackBar, PlaybackPanel, usePlayback } from '@/features/playback';
@@ -16,10 +17,11 @@ const PANELS: Record<DockId, { title: string; icon: LucideIcon; Content: () => R
   filter: { title: 'Filter', icon: Filter, Content: FilterPanel },
   layer: { title: 'Layers', icon: Layers, Content: LayerControls },
   playback: { title: 'Playback', icon: History, Content: PlaybackPanel },
+  alerts: { title: 'Alerts', icon: Bell, Content: AlertsPanel },
   about: { title: 'About Air Trail', icon: Info, Content: About },
 };
 
-const BUTTONS: DockId[] = ['filter', 'layer', 'playback'];
+const BUTTONS: DockId[] = ['filter', 'layer', 'playback', 'alerts'];
 
 /** The controls at the bottom of the map: the live count, and the buttons that open each panel above it. */
 export default function Dock() {

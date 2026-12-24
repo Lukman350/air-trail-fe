@@ -2,3 +2,4 @@
 export { default as usePlayback } from './store';
 export { default as PlaybackPanel } from './components/PlaybackPanel';
 export { default as PlaybackBar } from './components/PlaybackBar';
+export { default as FlightHistory } from './components/FlightHistory';

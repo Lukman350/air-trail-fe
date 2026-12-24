@@ -21,7 +21,7 @@ export default function ButtonLocate() {
   };
 
   return (
-    <Button variant="outline" size="icon" aria-label="Show all of Indonesia" title="Show all of Indonesia" className={`absolute bottom-6 right-4 ${sheetOpen ? 'max-md:hidden md:right-100' : ''} size-11 cursor-pointer rounded-full border-line bg-white shadow-lg z-[1000]`} onClick={locateToCenter}>
+    <Button variant="outline" size="icon" aria-label="Show all of Indonesia" title="Show all of Indonesia" className={`absolute bottom-24 right-4 md:bottom-6 ${sheetOpen ? 'max-md:hidden md:right-100' : ''} size-11 cursor-pointer rounded-full border-line bg-white shadow-lg z-[1000]`} onClick={locateToCenter}>
       <LocateFixed className="size-5" aria-hidden />
     </Button>
   );

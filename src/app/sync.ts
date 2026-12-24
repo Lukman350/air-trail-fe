@@ -1,5 +1,6 @@
 // Links between features that react to each other. Loaded by App, after every feature has initialised,
 // so no feature has to import another one at load time.
+import { checkAlerts } from '@/features/alerts';
 import { useCat021 } from '@/features/traffic';
 import { useClickedPlane } from '@/features/flight';
 
@@ -13,3 +14,5 @@ useCat021.subscribe(({ aircrafts }) => {
     if (latestPlane) setClickedPlane(latestPlane.current);
   }
 });
+
+useCat021.subscribe(({ aircrafts }) => checkAlerts(Object.values(aircrafts).map(({ current }) => current)));
