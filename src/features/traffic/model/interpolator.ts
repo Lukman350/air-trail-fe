@@ -139,9 +139,6 @@ function getTurn(report: Cat021, time: number, previous?: AircraftState): Pick<A
   return { turnRate: before * rate > 0 ? slowest : 0, measuredTurn: rate };
 }
 
-/** Moving, the drawn heading follows the movement. Standing, it is the backend's, which remembers more. */
-const getGroundHeading = ({ speed, heading }: Cat021, drawn?: number) => (heading != null && (drawn === undefined || speed < MIN_HEADING_SPEED) ? heading : (drawn ?? 0));
-
 function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat021, time: number) {
   const last = trail.at(-1);
 
@@ -199,7 +196,7 @@ export class Cat021Interpolator {
         (report.flightLevel ?? 0) < 5 &&
         (!!report.vehicle || report.speed < MAX_DELAYED_SPEED || (!!previous && (report.speed < previous.report.speed || (report.speed === previous.report.speed && previous.isDelayed)))),
       delay: previous ? this.delayAt(previous, now) : report.onGround ? GROUND_DELAY : 0,
-      groundHeading: report.onGround ? getGroundHeading(report, previous && (previous.groundHeading ?? this.positionAt(previous, now).heading)) : undefined,
+      groundHeading: report.onGround ? (previous ? (previous.groundHeading ?? this.positionAt(previous, now).heading) : (report.heading ?? 0)) : undefined,
     };
 
     if (previous) {
@@ -298,7 +295,10 @@ export class Cat021Interpolator {
       const position = this.positionAt(state, now);
 
       if (state.groundHeading !== undefined) {
-        const turn = turnTo(state.groundHeading, this.directionAt(state, now) ?? state.groundHeading);
+        const { speed, heading } = state.report;
+        // Moving, it points where it goes. Standing, the radar's jitter looks like movement, and the backend remembers the heading.
+        const target = heading != null && speed < MIN_HEADING_SPEED ? heading : this.directionAt(state, now);
+        const turn = turnTo(state.groundHeading, target ?? state.groundHeading);
         const maxTurn = this.config.animateGround ? MAX_TURN_RATE * frameDuration : 180;
 
         state.groundHeading = (state.groundHeading + Math.max(-maxTurn, Math.min(maxTurn, turn)) + 360) % 360;
