@@ -112,9 +112,9 @@ const MAX_CLIMB_RATE = 1.5;
 const MAX_AIR_TURN_RATE = 4;
 // A wrong heading is more visible than a wrong position, so it is corrected faster
 const HEADING_CORRECTION = 3000;
-// Metres a second. Another source can place an aircraft kilometres away; it then drifts there no faster
-// than about this.
-const MAX_SLIDE = 40;
+// Metres a second. Another source, or the first report after a silence in a turn, can place an aircraft kilometres
+// away; it then drifts there no faster than about this. At 40 it was drawn beside its path for a minute.
+const MAX_SLIDE = 80;
 
 const NO_OFFSET: Position = { latitude: 0, longitude: 0, flightLevel: 0, heading: 0 };
 
