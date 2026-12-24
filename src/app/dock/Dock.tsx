@@ -4,7 +4,7 @@ import { useDock, type DockId } from '@/shared/lib/dock';
 import useMediaQuery, { DESKTOP } from '@/shared/lib/useMediaQuery';
 import { Popover, PopoverAnchor, PopoverContent } from '@/shared/ui/popover';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/ui/sheet';
-import { useCat021 } from '@/features/traffic';
+import { useCat021, useStreamStatus } from '@/features/traffic';
 import { AlertsPanel } from '@/features/alerts';
 import { FilterPanel } from '@/features/filter';
 import { LayerControls } from '@/features/layers';
@@ -21,6 +21,8 @@ const PANELS: Record<DockId, { title: string; icon: LucideIcon; Content: () => R
   about: { title: 'About Air Trail', icon: Info, Content: About },
 };
 
+const STATUS = { connecting: 'Connecting', live: 'Live', delayed: 'Delayed', lost: 'Offline' };
+
 const BUTTONS: DockId[] = ['filter', 'layer', 'playback', 'alerts'];
 
 /** The controls at the bottom of the map: the live count, and the buttons that open each panel above it. */
@@ -29,6 +31,7 @@ export default function Dock() {
   const desktop = useMediaQuery(DESKTOP);
   const sheetOpen = usePlaneSheet((state) => state.open);
   const live = useCat021((state) => Object.values(state.aircrafts).filter(({ current }) => !current.vehicle).length);
+  const status = useStreamStatus();
   const playbackActive = usePlayback((state) => state.active);
   const dock = useRef<HTMLDivElement>(null);
   const panel = open && PANELS[open];
@@ -64,8 +67,8 @@ export default function Dock() {
             ) : (
               <div className="flex items-center gap-1 rounded-full border border-line bg-white p-1 shadow-lg">
                 <span className="flex h-9 items-center gap-2 rounded-full bg-ink px-3 text-sm font-medium text-white">
-                  <span className="size-1.5 rounded-full bg-signal" aria-hidden />
-                  Live <span className="font-mono">{live}</span>
+                  <span className={`size-1.5 rounded-full ${status === 'live' ? 'bg-signal' : 'bg-white/50'}`} aria-hidden />
+                  {STATUS[status]} {(status === 'live' || status === 'delayed') && <span className="font-mono">{live}</span>}
                 </span>
                 {BUTTONS.map((id) => button(id, true))}
                 {button('about', false)}
