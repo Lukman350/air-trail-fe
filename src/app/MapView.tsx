@@ -5,7 +5,7 @@ import '@cesium/engine/Source/Widget/CesiumWidget.css';
 import useMap from '@/shared/map/useMap';
 import { panTo } from '@/shared/map/view';
 import MapBalloon from '@/shared/map/MapBalloon';
-import { aircraftLayer, useCat021 } from '@/features/traffic';
+import { aircraftLayer, nearLayer, useCat021 } from '@/features/traffic';
 import { airportLayer, getAirportPosition, AirportBalloon, useAirport } from '@/features/airport';
 import { pathLayer, RouteLegCard, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
 import { SigmetCard, sigmetLayer, useSigmets } from '@/features/weather';
@@ -45,7 +45,7 @@ export default function MapView() {
 
     const { scene } = map;
 
-    for (const primitive of [...sigmetLayer.primitives, ...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...aircraftLayer.primitives]) {
+    for (const primitive of [...sigmetLayer.primitives, ...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...nearLayer.primitives, ...aircraftLayer.primitives]) {
       if (!scene.primitives.contains(primitive)) scene.primitives.add(primitive);
     }
 
@@ -88,7 +88,7 @@ export default function MapView() {
       }
     }, ScreenSpaceEventType.LEFT_CLICK);
 
-    const removeArrange = [aircraftLayer, sigmetLayer].map((layer) => scene.preRender.addEventListener(layer.arrange));
+    const removeArrange = [aircraftLayer, nearLayer, sigmetLayer].map((layer) => scene.preRender.addEventListener(layer.arrange));
 
     return () => {
       handler.destroy();

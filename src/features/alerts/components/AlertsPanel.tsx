@@ -46,7 +46,7 @@ export default function AlertsPanel() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        You get an alert when one appears on the map, comes down below 10,000 ft, holds, goes around, or squawks an emergency, while Air Trail is open in a tab.
+        You get an alert when one appears on the map, comes down below 10,000 ft, holds, goes around, gets close to another aircraft, or squawks an emergency, while Air Trail is open in a tab.
         {(permission === 'denied' || permission === 'unsupported') && ' This browser does not allow notifications here, so alerts only show on the map.'}
       </p>
     </div>

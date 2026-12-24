@@ -50,6 +50,12 @@ test('a maneuver counts once, also when its mark goes out for a few minutes', ()
   expect(alertsOf(marked(0, 'holding'), marked(1, 'holding'), marked(2), marked(15, 'holding'))).toEqual(['', '', 'holding']);
 });
 
+test('coming close to another aircraft counts once per aircraft', () => {
+  const close = (minute: number, icaoAddress?: string) => ({ ...plane(minute, 350), near: icaoAddress && { icaoAddress } }) as Cat021;
+
+  expect(alertsOf(close(0), close(1, 'a'), close(2, 'a'), close(3), close(4, 'a'), close(5, 'b'))).toEqual(['near', '', '', '', 'near']);
+});
+
 test('what happens now lists emergencies, go-arounds and holdings in that order', () => {
   const planes = [{ callsign: 'B', maneuver: 'holding' }, { callsign: 'X' }, { callsign: 'A', maneuver: 'holding' }, { callsign: 'C', maneuver: 'goAround' }, { callsign: 'D', maneuver: 'holding', mode3A: '7700' }] as Cat021[];
 

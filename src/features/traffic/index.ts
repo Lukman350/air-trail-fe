@@ -3,4 +3,5 @@
 export { default as useCat021 } from './store';
 export { connectTraffic, disconnectTraffic } from './socket';
 export { default as aircraftLayer, vehicleLayer } from './map/aircraftLayer';
+export { default as nearLayer } from './map/nearLayer';
 export { default as EmergencyAlert } from './components/EmergencyAlert';

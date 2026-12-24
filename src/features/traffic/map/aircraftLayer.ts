@@ -222,7 +222,7 @@ const aircraftLayer = {
     label.distanceDisplayCondition = nearOnly ? GROUND_DISTANCE : LABEL_DISTANCE;
 
     // This runs for every frame, so a new filter applies at once. arrange shows the label, or a model instead.
-    shapes.visible = billboard.show = icaoAddress === selected || emergency || matchesFilter(data, useFilter.getState());
+    shapes.visible = billboard.show = icaoAddress === selected || emergency || !!data.near || matchesFilter(data, useFilter.getState());
 
     shapes.length = data.vehicle ? undefined : airlinerLength(data.aircraftType);
 

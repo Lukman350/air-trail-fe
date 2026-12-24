@@ -17,7 +17,7 @@ bun run lint
 bun run build    # tsc -b && vite build
 ```
 
-- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, maneuvers, weather warnings, statistics dates, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
+- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, maneuvers, weather warnings, statistics dates, close aircraft, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
 - Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
 - Lint has no errors and no warnings.
 - `vite.config.ts` puts Cesium and the other libraries in chunks of their own, so browsers keep them cached when only the app changes, and copies Cesium's workers and textures to `/cesium/`.
@@ -30,7 +30,7 @@ Code is grouped by feature. `@/` maps to `src/`.
 | Path | Role |
 |---|---|
 | `src/app/` | `App.tsx` lays out the UI and connects the stream; `MapView.tsx` (clicks and hover); `sync.ts` (keeps the selected plane's data fresh); `dock/` (the bottom dock: live count, Filter, Layers, Playback, Alerts and About, opening a popover on desktop and a bottom sheet on phones); `About.tsx` |
-| `src/features/traffic/` | Live aircraft: `socket.ts` (WebSocket), `store.ts` (`useCat021`), `map/aircraftLayer.ts`, `EmergencyAlert`; `model/` has `Cat021`, the interpolator, icons, rotors, airliner lengths, emergency squawks and maneuvers |
+| `src/features/traffic/` | Live aircraft: `socket.ts` (WebSocket), `store.ts` (`useCat021`), `map/aircraftLayer.ts`, `EmergencyAlert`; `model/` has `Cat021`, the interpolator, icons, rotors, airliner lengths, emergency squawks, maneuvers and close pairs |
 | `src/features/flight/` | The selected aircraft: `store/` (selection, sheet, path, waypoints), `selectPlane`, `api.ts`, `hooks/` (photos, flight plan, route), `PlaneSheet` and its parts, `map/` (path and route lines); `model/` has phase, progress, times, route and the AFTN types |
 | `src/features/airport/` | Airports: `store/` (airports, usual routes), `api.ts`, `map/airportLayer.ts`, the balloon (`AirportCard`, `AirportBoard`, `AirportStatistics`, `AirportWeather`); `model/` has the board rules and METAR words |
 | `src/features/playback/` | `store.ts` (state and actions), `loader.ts` (chunks), `clock.ts` (frames), `api.ts`, `PlaybackPanel` (choose what to play), `PlaybackBar` (replaces the dock while playing) |
@@ -73,6 +73,10 @@ Clicking an airport shows `AirportBoard` in its balloon: the aircraft on the map
 
 The board's Statistics tab (`AirportStatistics`) shows `GET /airport_stats`: landings and take-offs per hour, runways, taxi times and go-arounds of the last 24 hours, or of a chosen day (`from`, midnight in the airport's time zone). Hours in which the backend did not run show as empty. A click on a go-around plays it back (`replay` in `playback/replay.ts`), from 3 minutes before its lowest point to 5 after, and `MapView` closes the balloon and shows the airport from 50 km up.
 
+## Close aircraft
+
+The backend marks aircraft that are within 3 NM and 700 ft of each other, or will be within two minutes, above 10,000 ft (`near`). `findPairs` (`traffic/model/proximity.ts`) gives each pair once. `nearLayer` draws a line between the two with their distance now, `EmergencyAlert` names them at the top, and "Happening now" lists them; marked aircraft stay visible through any filter. The banner leaves out the distance, because a changing `role="alert"` is read aloud again. Keep the wording neutral ("getting close"): positions can be off, and controllers may have allowed it. Playback has no marks.
+
 ## Weather warnings
 
 "Weather warnings" in Layers (off at first) draws the areas of `GET /sigmets`: volcanic ash, thunderstorms, turbulence, icing and others. `sigmetLayer` loads them when it is switched on and every 5 minutes after that. When that fails, warnings stay until they end and Layers says "Not available". Playback hides the layer (`setLive`, from `app/sync.ts`), because only today's warnings are known. A click shows `SigmetCard`, but an aircraft, airport or route leg under the area goes first (`pick` in `MapView`). Its colours (storms, ash, other) were chosen with a colour-blindness check; the label names the hazard.
@@ -91,9 +95,9 @@ The link button in `PlaybackBar` copies a link to the moment on screen: `?from=&
 
 ## Alerts
 
-`app/sync.ts` passes every batch of live reports to `checkAlerts`. A watched callsign, registration or ICAO address gives an alert when it appears after at least 30 minutes away, comes down from 12,000 to below 10,000 ft, starts an emergency squawk, holds or goes around. A maneuver whose mark comes back within 10 minutes is the same one. The first look at an aircraft only sets its state, so reloading the page is silent. It uses the reports' `updateTimestamp`, because a hidden tab runs no animation frames and so removes no aircraft. The list is in `localStorage` (`air-trail.alerts`). Alerts need an open tab: there is no service worker or push. Chrome on Android refuses notifications from a page, so there only the banner shows.
+`app/sync.ts` passes every batch of live reports to `checkAlerts`. A watched callsign, registration or ICAO address gives an alert when it appears after at least 30 minutes away, comes down from 12,000 to below 10,000 ft, starts an emergency squawk, holds, goes around or gets close to another aircraft. A maneuver whose mark comes back within 10 minutes is the same one. The first look at an aircraft only sets its state, so reloading the page is silent. It uses the reports' `updateTimestamp`, because a hidden tab runs no animation frames and so removes no aircraft. The list is in `localStorage` (`air-trail.alerts`). Alerts need an open tab: there is no service worker or push. Chrome on Android refuses notifications from a page, so there only the banner shows.
 
-The panel starts with "Happening now" (`HappeningNow`, `model/happening.ts`): every live aircraft in an emergency, going around or holding, watched or not.
+The panel starts with "Happening now" (`HappeningNow`, `model/happening.ts`): every live aircraft in an emergency, close to another one, going around or holding, watched or not.
 
 **Ground animation is switched off on purpose** (`animateGround: false` in `traffic/store.ts`): `onGround` tracks jump to each new position, without delay. Leave it off unless asked. The rest of this section is about the animation when it is on.
 

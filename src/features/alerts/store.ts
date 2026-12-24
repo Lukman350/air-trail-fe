@@ -72,7 +72,7 @@ export function checkAlerts(planes: Cat021[]) {
     if (!plane) continue;
 
     for (const kind of alerts) {
-      const banner: Banner = { id: ++lastId, name, text: describeAlert(kind, plane), plane };
+      const banner: Banner = { id: ++lastId, name, text: describeAlert(kind, plane, planes.find(({ icaoAddress }) => icaoAddress === plane.near?.icaoAddress)), plane };
 
       useAlerts.setState(({ banners }) => ({ banners: [...banners, banner].slice(-MAX_BANNERS) }));
       notify(name, `${name} ${banner.text}`, () => openBanner(banner));

@@ -1,3 +1,14 @@
+/** Another aircraft that is close, or will be within two minutes when both fly straight on. */
+export interface Near {
+  icaoAddress: string;
+  /** Nautical miles and feet between them now */
+  distance: number;
+  height: number;
+  /** Nautical miles at the closest moment ahead, and the seconds until then; 0 when that is now */
+  closest: number;
+  seconds: number;
+}
+
 /** A live track, as the backend sends it over the WebSocket. */
 export interface Cat021 {
   asterixType: string;
@@ -31,6 +42,7 @@ export interface Cat021 {
   vehicle?: boolean;
   /** Flying laps, or just broke off its approach. */
   maneuver?: 'holding' | 'goAround';
+  near?: Near;
   updateTimestampMs?: number;
   /** Age of the position when the server sent it. */
   positionAgeMs?: number;
