@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { Button } from '@/shared/ui/button';
 import { getEmergency } from '@/features/traffic/model/emergency';
 import { getManeuver } from '@/features/traffic/model/maneuver';
+import { getLostTime } from '@/features/traffic/model/estimate';
 import { useAirport } from '@/features/airport';
 import { useDock } from '@/shared/lib/dock';
 import useMediaQuery, { DESKTOP } from '@/shared/lib/useMediaQuery';
@@ -83,7 +84,7 @@ export default function PlaneSheet() {
           <div className="min-w-0">
             <SheetTitle className="font-mono text-xl font-semibold tracking-tight">
               {plane?.callsign?.trim() || 'N/A'}
-              {!plane?.vehicle && phase && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">{getManeuver(plane) ?? phase}</span>}
+              {!plane?.vehicle && phase && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">{getLostTime(plane) ? 'Estimated' : (getManeuver(plane) ?? phase)}</span>}
             </SheetTitle>
             <SheetDescription className="truncate font-mono text-xs">
               {plane?.vehicle ? 'Airport vehicle' : [plane?.registration, plane?.aircraftType].filter(Boolean).join(' · ') || plane?.icaoAddress}

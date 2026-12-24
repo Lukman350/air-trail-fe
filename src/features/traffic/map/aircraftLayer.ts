@@ -5,6 +5,7 @@ import { flightLevelToMeters, toRad } from '@/shared/lib/geo';
 import { getIcons, type AircraftIcon } from '../model/icons';
 import { getEmergency } from '../model/emergency';
 import { getManeuver } from '../model/maneuver';
+import { getLostTime } from '../model/estimate';
 import { airlinerLength } from '../model/airliners';
 import aircraftModels from './aircraftModels';
 import { withoutOverlap } from '@/shared/lib/labels';
@@ -28,6 +29,8 @@ const VEHICLE = Color.fromCssColorString('#0d9488');
 const SIGNAL = Color.fromCssColorString('#e8590c');
 // Squawking an emergency
 const EMERGENCY = Color.fromCssColorString('#d62828');
+// Of an aircraft that no sensor sees now
+const LOST_ALPHA = 0.45;
 
 // From this distance in metres, icons shrink and callsigns are hidden
 const FAR = 1_500_000;
@@ -71,7 +74,7 @@ const planes = createGroup();
 /** Airport vehicles. They are tracked like aircraft, but can be hidden separately. */
 export const vehicleLayer = createGroup();
 
-const aircraft = new Map<string, { billboard: Billboard; rotor?: Billboard; label: Label; group: typeof planes; emergency?: boolean; visible?: boolean; length?: number }>();
+const aircraft = new Map<string, { billboard: Billboard; rotor?: Billboard; label: Label; group: typeof planes; emergency?: boolean; isLost?: boolean; visible?: boolean; length?: number }>();
 
 let selected: string | undefined;
 let hovered: string | undefined;
@@ -123,7 +126,9 @@ function updateStyle(icaoAddress?: string) {
 
   if (!shapes) return;
 
-  shapes.billboard.color = shapes.label.fillColor = icaoAddress === selected ? SIGNAL : shapes.emergency ? EMERGENCY : shapes.group === vehicleLayer ? VEHICLE : INK;
+  const color = icaoAddress === selected ? SIGNAL : shapes.emergency ? EMERGENCY : shapes.group === vehicleLayer ? VEHICLE : INK;
+
+  shapes.billboard.color = shapes.label.fillColor = shapes.isLost ? color.withAlpha(LOST_ALPHA) : color;
   if (icaoAddress !== selected) shapes.billboard.eyeOffset = shapes.label.eyeOffset = Cartesian3.ZERO;
   shapes.billboard.scale = icaoAddress === hovered ? 1.25 : 1;
   if (shapes.rotor) {
@@ -206,8 +211,11 @@ const aircraftLayer = {
 
     const emergency = !!getEmergency(data);
 
-    if (shapes.emergency !== emergency) {
+    const isLost = getLostTime(data) !== undefined;
+
+    if (shapes.emergency !== emergency || shapes.isLost !== isLost) {
       shapes.emergency = emergency;
+      shapes.isLost = isLost;
       updateStyle(icaoAddress);
     }
 

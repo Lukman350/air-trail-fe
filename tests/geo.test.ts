@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import { altitudeColor, countPassed } from '@/shared/lib/geo';
+import { altitudeColor, countPassed, courseTo } from '@/shared/lib/geo';
+
+test('the course is that of the shortest way, not of a straight line on the map', () => {
+  expect(courseTo(0, 100, 0, 110)).toBeCloseTo(90, 6);
+  expect(courseTo(0, 0, 60, 90)).toBeCloseTo(30, 6);
+  expect(courseTo(0, 0, 60, -90)).toBeCloseTo(330, 6);
+});
 
 test('colours altitude from grey on the ground to red at the top, dark enough for a light map', () => {
   expect([-50, 99].map(altitudeColor)).toEqual(['rgb(107, 127, 140)', 'rgb(107, 127, 140)']);

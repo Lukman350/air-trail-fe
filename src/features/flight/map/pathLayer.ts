@@ -3,9 +3,13 @@ import { altitudeColor, countPassed } from '@/shared/lib/geo';
 import { Cartesian3, Color } from '@cesium/core';
 import { Material, PolylineCollection } from '@cesium/engine';
 import { requestRender } from '@/shared/map/useMap';
-import { curveAfter, type Coordinates } from '../model/path';
+import { curveAfter, isGap, type Coordinates } from '../model/path';
+import { getLostTime } from '@/features/traffic/model/estimate';
 
 const WIDTH = 4;
+// Where no sensor saw the aircraft
+const GAP_WIDTH = 2;
+const GAP_COLOR = 'rgb(31, 41, 55)';
 
 const path = new PolylineCollection();
 // The piece between the newest path point and the moving aircraft. Separate, because it changes every frame.
@@ -21,11 +25,11 @@ let tailColor = '';
 const toPosition = ([longitude, latitude, altitude]: Coordinates) => Cartesian3.fromDegrees(longitude, latitude, altitude);
 const createMaterial = (color: string) => Material.fromType('Color', { color: Color.fromCssColorString(color) });
 
-/** Draws the first points of the path. Each piece gets the colour of the altitude where it ends. */
+/** Draws the first points of the path. Each piece gets the colour of the altitude where it ends; gaps are thin and dark. */
 function draw(count: number) {
   const visible = points.slice(0, count);
   const positions = visible.map(toPosition);
-  const colors = visible.map(([, , altitude]) => altitudeColor(altitude));
+  const colors = visible.map((point, i) => (i > 0 && isGap(visible[i - 1], point) ? GAP_COLOR : altitudeColor(point[2])));
 
   drawn = count;
   path.removeAll();
@@ -38,7 +42,7 @@ function draw(count: number) {
     piece.push(...curveAfter(points, i - 1).map(toPosition), positions[i]);
     if (colors[i + 1] === colors[i]) continue;
 
-    path.add({ positions: piece, width: WIDTH, material: createMaterial(colors[i]) });
+    path.add({ positions: piece, width: colors[i] === GAP_COLOR ? GAP_WIDTH : WIDTH, material: createMaterial(colors[i]) });
     piece = [positions[i]];
   }
 
@@ -64,9 +68,10 @@ const pathLayer = {
 
     if (!end || !position) return;
 
-    const color = altitudeColor(altitude);
+    const color = plane && getLostTime(plane) ? GAP_COLOR : altitudeColor(altitude);
 
     if (color !== tailColor) {
+      tail.width = color === GAP_COLOR ? GAP_WIDTH : WIDTH;
       tail.material = createMaterial(color);
       tailColor = color;
     }

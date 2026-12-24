@@ -2,6 +2,7 @@ import type { AftnResponse } from './aftn';
 import type { PathPoint } from './path';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import type { FlightProgress } from './flightProgress';
+import { getLostTime } from '@/features/traffic/model/estimate';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -27,8 +28,8 @@ function getTimeLeft({ speed, flightLevel }: Cat021, { flown, left }: FlightProg
   return (left / (cruiseSpeed * 1.852)) * HOUR + approach + climb;
 }
 
-/** When the plane's data is from: the playback time in playback, otherwise now. */
-export const timeOf = (plane: Cat021) => (plane.asterixType === 'History' ? new Date(plane.updateTimestamp).getTime() : Date.now());
+/** When the plane's data is from: the playback time in playback, the last report of a lost aircraft, otherwise now. */
+export const timeOf = (plane: Cat021) => (plane.asterixType === 'History' ? new Date(plane.updateTimestamp).getTime() : Date.now() - (getLostTime(plane) ?? 0));
 
 /** Aftn must be the plan of this flight. All times are in ms. */
 export function getFlightTimes(plane: Cat021, path: PathPoint[], aftn: AftnResponse | null, progress?: FlightProgress, now = Date.now()): FlightTimes {

@@ -42,6 +42,10 @@ export interface Cat021 {
   vehicle?: boolean;
   /** Flying laps, or just broke off its approach. */
   maneuver?: 'holding' | 'goAround';
+  /** Turning or holding, so without reports nobody knows where it goes. */
+  circling?: boolean;
+  /** Longitude and latitude of where an aircraft that no sensor sees usually flies. */
+  destination?: [number, number];
   near?: Near;
   updateTimestampMs?: number;
   /** Age of the position when the server sent it. */
