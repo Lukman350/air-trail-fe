@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type DockId = 'filter' | 'layer' | 'playback' | 'alerts' | 'about';
+export type DockId = 'filter' | 'layer' | 'playback' | 'alerts' | 'nearby' | 'about';
 
 interface DockState {
   /** The dock panel that is open; one at a time. */

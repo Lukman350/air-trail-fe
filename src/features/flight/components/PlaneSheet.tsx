@@ -25,6 +25,7 @@ import AircraftDetails from './AircraftDetails';
 import PathDownload from './PathDownload';
 import PhotoCarousel from './PhotoCarousel';
 import PlaneDetails from './PlaneDetails';
+import ShareButton from './ShareButton';
 
 // Kept mounted when hidden: the flight card draws the route on the map while it is mounted
 const tabClass = 'data-[state=inactive]:hidden';
@@ -113,9 +114,12 @@ export default function PlaneSheet() {
               <TabsContent value="flight" forceMount className={tabClass}>
                 {phase && (routeLoading ? <FlightCardSkeleton /> : <FlightCard plane={plane} phase={phase} />)}
                 {!playbackActive && (
-                  <Button variant="outline" size="sm" className="mb-4 w-full cursor-pointer" onClick={openPlayback}>
-                    <History /> Playback this flight
-                  </Button>
+                  <div className="mb-2 grid grid-cols-2 gap-2">
+                    <Button variant="outline" size="sm" className="cursor-pointer" onClick={openPlayback}>
+                      <History /> Playback
+                    </Button>
+                    <ShareButton name={getFlightId(plane)} />
+                  </div>
                 )}
                 <PathDownload name={getFlightId(plane)} />
                 <PlaneDetails plane={plane} emergency={emergency} />

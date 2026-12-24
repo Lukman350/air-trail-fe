@@ -9,6 +9,7 @@ import { aircraftLayer, nearLayer, useCat021 } from '@/features/traffic';
 import { airportLayer, getAirportPosition, AirportBalloon, useAirport } from '@/features/airport';
 import { pathLayer, RouteLegCard, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
 import { measureLayer, useMeasure, type MeasurePoint } from '@/features/measure';
+import { youLayer } from '@/features/nearby';
 import { SigmetCard, sigmetLayer, useSigmets } from '@/features/weather';
 import type { Airport } from '@/features/airport';
 import type { RouteLeg } from '@/features/flight';
@@ -67,7 +68,7 @@ export default function MapView() {
 
     const { scene } = map;
 
-    for (const primitive of [...sigmetLayer.primitives, ...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...nearLayer.primitives, ...measureLayer.primitives, ...aircraftLayer.primitives]) {
+    for (const primitive of [...sigmetLayer.primitives, ...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...nearLayer.primitives, ...measureLayer.primitives, ...youLayer.primitives, ...aircraftLayer.primitives]) {
       if (!scene.primitives.contains(primitive)) scene.primitives.add(primitive);
     }
 

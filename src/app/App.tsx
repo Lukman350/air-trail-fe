@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import './sync';
 import { ButtonLocate, PlaneSheet } from '@/features/flight';
 import { MeasureButton } from '@/features/measure';
+import { NearbyButton } from '@/features/nearby';
 import { Search } from '@/features/search';
 import { useAirport } from '@/features/airport';
 import { usePlayback } from '@/features/playback';
@@ -41,6 +42,7 @@ function App() {
       <Search />
       <EmergencyAlert />
       <AlertBanner />
+      <NearbyButton />
       <MeasureButton />
       <ButtonLocate />
       <Dock />
