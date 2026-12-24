@@ -1,4 +1,5 @@
 import { toDeg, toRad } from '@/shared/lib/geo';
+import type { PathPoint } from './path';
 
 /** [latitude, longitude] */
 export type LatLon = [number, number];
@@ -36,6 +37,13 @@ export function courseTo([lat1, lon1]: LatLon, [lat2, lon2]: LatLon) {
   const course = toDeg(Math.atan2(Math.sin(Δλ) * Math.cos(φ2), Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)));
 
   return (course + 360) % 360;
+}
+
+/** The direction in which a plane flew its last 100 km, which a holding does not change. Undefined on a shorter path. */
+export function getCourse(path: PathPoint[], position: LatLon) {
+  const before = [...path].reverse().find(([longitude, latitude]) => distanceKm([latitude, longitude], position) > 100);
+
+  return before && courseTo([before[1], before[0]], position);
 }
 
 /** Whether the heading points more than 90 degrees away from a position. */
