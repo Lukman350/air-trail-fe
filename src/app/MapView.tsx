@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Cartesian2, Cartesian3 } from '@cesium/core';
+import { Cartesian3, type Cartesian2 } from '@cesium/core';
 import { ScreenSpaceEventHandler, ScreenSpaceEventType } from '@cesium/engine';
 import '@cesium/engine/Source/Widget/CesiumWidget.css';
 import useMap from '@/shared/map/useMap';
@@ -15,6 +15,9 @@ type Picked = string | Airport | RouteLeg | undefined;
 
 // Pixels around the mouse. Wider than the gaps in the dashed route line, which cannot be clicked.
 const PICK_SIZE = 11;
+
+// Metres above an airport from where the whole approach is in view
+const REPLAY_HEIGHT = 50_000;
 
 const isLeg = (picked: Picked): picked is RouteLeg => typeof picked === 'object' && 'from' in picked;
 
@@ -87,10 +90,16 @@ export default function MapView() {
     if (airports) airportLayer.setAirports(airports);
   }, [airports]);
 
+  // Out of the way of the aircraft that is played back, and far enough up to see it come and go
+  const showReplay = ({ longitude, latitude }: Airport) => {
+    setSelectedAirport(undefined);
+    map?.camera.flyTo({ destination: Cartesian3.fromDegrees(longitude, latitude, REPLAY_HEIGHT), duration: 1 });
+  };
+
   return (
     <div className="relative w-screen h-screen overflow-hidden">
       <div ref={mapElement} className="size-full" />
-      {map && selectedAirport && <AirportBalloon map={map} airport={selectedAirport} />}
+      {map && selectedAirport && <AirportBalloon map={map} airport={selectedAirport} onReplay={() => showReplay(selectedAirport)} />}
       {map && selectedLeg && selectedLeg.icaoAddress === icaoAddress && (
         <MapBalloon map={map} position={selectedLeg.position}>
           <RouteLegCard leg={selectedLeg.leg} />

@@ -19,7 +19,7 @@ const status = ({ plane, distance, timeLeft }: Traffic, tab: keyof typeof TABS) 
   tab === 'arrivals' ? (timeLeft === undefined ? 'Landed' : `in ${formatDuration(timeLeft)}`) : plane.onGround ? 'On ground' : `${Math.round(distance)} km`;
 
 /** The aircraft on the map flying to and from an airport, and its statistics. */
-export default function AirportBoard({ airport }: { airport: Airport }) {
+export default function AirportBoard({ airport, onReplay }: { airport: Airport; onReplay: () => void }) {
   const aircrafts = useCat021((state) => state.aircrafts);
   const routes = useRoutes((state) => state.routes);
   const { worldAirports, fetchWorldAirports } = useAirport();
@@ -65,7 +65,7 @@ export default function AirportBoard({ airport }: { airport: Airport }) {
       </div>
 
       {tab === 'statistics' ? (
-        <AirportStatistics code={airport.code} timeZone={worldAirports?.[airport.code]?.[4]} />
+        <AirportStatistics code={airport.code} timeZone={worldAirports?.[airport.code]?.[4]} onReplay={onReplay} />
       ) : traffic[tab].length ? (
         <ul className="-mx-2 mt-1.5 max-h-48 overflow-y-auto [scrollbar-width:thin]">
           {traffic[tab].map((item) => {

@@ -7,7 +7,7 @@ import AirportWeather from './AirportWeather';
 const titleCase = (text: string) => text.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase());
 
 /** An airport's codes, name and local time, with the aircraft flying to and from it. */
-export default function AirportCard({ airport }: { airport: Airport }) {
+export default function AirportCard({ airport, onReplay }: { airport: Airport; onReplay: () => void }) {
   const worldAirports = useAirport((state) => state.worldAirports);
   const [, , iata, city, timeZone] = worldAirports?.[airport.code] ?? [];
   const localTime = timeZone && new Date().toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
@@ -36,7 +36,7 @@ export default function AirportCard({ airport }: { airport: Airport }) {
       {today && <p className="mt-1 text-xs text-muted-foreground">{today} today</p>}
 
       <AirportWeather code={airport.code} />
-      <AirportBoard airport={airport} />
+      <AirportBoard airport={airport} onReplay={onReplay} />
     </div>
   );
 }

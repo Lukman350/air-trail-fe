@@ -70,7 +70,7 @@ Features may use each other's index; traffic and flight import each other. Keep 
 
 Clicking an airport shows `AirportBoard` in its balloon: the aircraft on the map flying there and from there. Upstream sends no flight plan airports (`fpDep` and `fpDest` are always empty), and AFTN has only a third of the callsigns, one request each, so the board uses the callsigns' usual routes (`GET /routes`, cached in `useRoutes`) and `findLeg` (`airport/model/airportTraffic.ts`). Flying aircraft come first: arrivals by expected landing, departures by distance. Above the board, `AirportWeather` shows the airport's METAR from `GET /metar` (`airport/model/metar.ts` puts it in words).
 
-The board's Statistics tab (`AirportStatistics`) shows `GET /airport_stats`: landings and take-offs per hour, runways, taxi times and go-arounds of the last 24 hours. Hours in which the backend did not run show as empty.
+The board's Statistics tab (`AirportStatistics`) shows `GET /airport_stats`: landings and take-offs per hour, runways, taxi times and go-arounds of the last 24 hours. Hours in which the backend did not run show as empty. A click on a go-around plays it back (`replay` in `playback/replay.ts`), from 3 minutes before its lowest point to 5 after, and `MapView` closes the balloon and shows the airport from 50 km up.
 
 ## Maneuvers and 3D aircraft
 
@@ -86,7 +86,9 @@ The link button in `PlaybackBar` copies a link to the moment on screen: `?from=&
 
 ## Alerts
 
-`app/sync.ts` passes every batch of live reports to `checkAlerts`. A watched callsign, registration or ICAO address gives an alert when it appears after at least 30 minutes away, comes down from 12,000 to below 10,000 ft, or starts an emergency squawk. The first look at an aircraft only sets its state, so reloading the page is silent. It uses the reports' `updateTimestamp`, because a hidden tab runs no animation frames and so removes no aircraft. The list is in `localStorage` (`air-trail.alerts`). Alerts need an open tab: there is no service worker or push. Chrome on Android refuses notifications from a page, so there only the banner shows.
+`app/sync.ts` passes every batch of live reports to `checkAlerts`. A watched callsign, registration or ICAO address gives an alert when it appears after at least 30 minutes away, comes down from 12,000 to below 10,000 ft, starts an emergency squawk, holds or goes around. A maneuver whose mark comes back within 10 minutes is the same one. The first look at an aircraft only sets its state, so reloading the page is silent. It uses the reports' `updateTimestamp`, because a hidden tab runs no animation frames and so removes no aircraft. The list is in `localStorage` (`air-trail.alerts`). Alerts need an open tab: there is no service worker or push. Chrome on Android refuses notifications from a page, so there only the banner shows.
+
+The panel starts with "Happening now" (`HappeningNow`, `model/happening.ts`): every live aircraft in an emergency, going around or holding, watched or not.
 
 **Ground animation is switched off on purpose** (`animateGround: false` in `traffic/store.ts`): `onGround` tracks jump to each new position, without delay. Leave it off unless asked. The rest of this section is about the animation when it is on.
 

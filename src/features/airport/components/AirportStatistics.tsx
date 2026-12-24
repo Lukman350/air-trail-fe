@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Play } from 'lucide-react';
 import { fetchAirportStats } from '../api';
 import type { AirportStats } from '../model/airportStats';
+import { replay } from '@/features/playback';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 const CHART_HEIGHT = 64;
+// Around the lowest point of a go-around: the last part of the approach, and the climb and turn after it
+const REPLAY_BEFORE = 3 * 60_000;
+const REPLAY_AFTER = 5 * 60_000;
 
 const SERIES = [
   { key: 'arrivals', title: 'Arrivals', color: 'bg-arrival' },
@@ -11,7 +16,7 @@ const SERIES = [
 ] as const;
 
 /** Traffic per hour, runways, taxi times and go-arounds of an airport in the last 24 hours. */
-export default function AirportStatistics({ code, timeZone }: { code: string; timeZone?: string }) {
+export default function AirportStatistics({ code, timeZone, onReplay }: { code: string; timeZone?: string; onReplay: () => void }) {
   // undefined while loading, null when there are none
   const [stats, setStats] = useState<AirportStats | null>();
   const [hovered, setHovered] = useState<number>();
@@ -117,11 +122,22 @@ export default function AirportStatistics({ code, timeZone }: { code: string; ti
           <h3 className="mt-3 text-[11px] text-muted-foreground">Go-arounds</h3>
           <ul>
             {goArounds.map((item) => (
-              <li key={item.icaoAddress + item.time} className="flex justify-between gap-2 tabular-nums">
-                <span className="font-mono font-medium">{item.callsign || item.icaoAddress}</span>
-                <span className="text-muted-foreground">
-                  runway {item.runway}, {clock(item.time)}
-                </span>
+              <li key={item.icaoAddress + item.time}>
+                <button
+                  type="button"
+                  title="Play it back"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded py-0.5 text-left tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  onClick={() => {
+                    replay({ ...item, callsign: item.callsign || item.icaoAddress }, item.time - REPLAY_BEFORE, item.time + REPLAY_AFTER);
+                    onReplay();
+                  }}
+                >
+                  <Play className="size-3 shrink-0 text-signal" aria-hidden />
+                  <span className="flex-1 font-mono font-medium">{item.callsign || item.icaoAddress}</span>
+                  <span className="text-muted-foreground">
+                    runway {item.runway}, {clock(item.time)}
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
