@@ -252,8 +252,10 @@ test('another source kilometres away does not pull the aircraft aside at once', 
   for (let second = 1; second <= 120; second++) {
     const latitude = at(T + second * 1000).latitude!;
     // Metres a second
-    expect((latitude - last) * 111_195).toBeLessThan(41);
+    expect((latitude - last) * 111_195).toBeLessThan(81);
     last = latitude;
+    // Nor does it stay beside its path for a minute
+    if (second === 45) expect((0.02 - latitude) * 111_195).toBeLessThan(200);
     if (second % 5 === 0) interpolator.updateAircraft('a', still(0.02, T + second * 1000));
     // The path goes through here, not through the report
     if (second === 40) expect(interpolator.getPosition('a')!.latitude).toBeCloseTo(latitude, 6);
