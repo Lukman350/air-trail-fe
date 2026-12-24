@@ -1,13 +1,14 @@
-import { PlaneIcon, TowerControl, Truck, type LucideIcon } from 'lucide-react';
+import { CloudLightning, PlaneIcon, TowerControl, Truck, type LucideIcon } from 'lucide-react';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { useState } from 'react';
 import { aircraftLayer, vehicleLayer } from '@/features/traffic';
 import { airportLayer } from '@/features/airport';
+import { sigmetLayer, useSigmets } from '@/features/weather';
 import useMap from '@/shared/map/useMap';
 import { BASE_MAPS, type BaseMapId } from '@/shared/map/baseMaps';
 
-function LayerToggle({ id, label, icon: Icon, layer }: { id: string; label: string; icon: LucideIcon; layer: { visible: boolean } }) {
+function LayerToggle({ id, label, icon: Icon, layer, note }: { id: string; label: string; icon: LucideIcon; layer: { visible: boolean }; note?: string }) {
   const [visible, setVisible] = useState(layer.visible);
 
   const toggle = () => {
@@ -22,12 +23,18 @@ function LayerToggle({ id, label, icon: Icon, layer }: { id: string; label: stri
       <Label htmlFor={id} className="text-sm font-normal">
         {label}
       </Label>
+      {note && (
+        <span className="ml-auto text-xs text-muted-foreground" role="status">
+          {note}
+        </span>
+      )}
     </div>
   );
 }
 
 export default function LayerControls() {
   const { baseMap, setBaseMap } = useMap();
+  const { sigmets, failed } = useSigmets();
 
   return (
     <div className="grid gap-4">
@@ -35,6 +42,13 @@ export default function LayerControls() {
         <LayerToggle id="layer-plane" label="Aircraft" icon={PlaneIcon} layer={aircraftLayer} />
         <LayerToggle id="layer-airport" label="Airports" icon={TowerControl} layer={airportLayer} />
         <LayerToggle id="layer-vehicle" label="Airport vehicles" icon={Truck} layer={vehicleLayer} />
+        <LayerToggle
+          id="layer-sigmet"
+          label="Weather warnings"
+          icon={CloudLightning}
+          layer={sigmetLayer}
+          note={failed ? 'Not available' : sigmets && (sigmets.length ? `${sigmets.length} now` : 'None now')}
+        />
       </div>
 
       <fieldset className="grid gap-2 border-t border-line pt-3">

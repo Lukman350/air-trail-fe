@@ -13,3 +13,9 @@ export async function fetchFlights(callsign: string): Promise<FlightSummary[]> {
   const { data } = await axiosApi.get<FlightSummary[]>('/flights', { params: { callsign } });
   return data;
 }
+
+/** Every stored flight of an aircraft, newest first */
+export async function fetchAircraftFlights(icao: string): Promise<FlightSummary[]> {
+  const { data } = await axiosApi.get<FlightSummary[]>('/flights', { params: { icao } });
+  return data;
+}

@@ -5,7 +5,7 @@ import useClickedPlane from '../store/selection';
 import usePlaneSheet from '../store/sheet';
 import useWaypoint from '../store/waypoints';
 import routeLayer from '../map/routeLayer';
-import { indexWaypoints, routePoints } from '../model/flightRoute';
+import { indexAirways, indexWaypoints, routePoints } from '../model/flightRoute';
 import { findLeg, getFlightProgress, type LatLon } from '../model/flightProgress';
 import { formatPlan, getFlightTimes, timeOf } from '../model/flightTimes';
 
@@ -40,8 +40,11 @@ export default function useFlightRoute(plane: Cat021) {
 
   const waypoints = useWaypoint((state) => state.waypoints);
   const waypointIndex = useMemo(() => indexWaypoints(waypoints), [waypoints]);
+  const airways = useMemo(() => indexAirways(waypoints), [waypoints]);
+  const airportPoint = ([latitude, longitude]: LatLon, name = '') => ({ name, type: 'AIRPORT', latitude, longitude });
+  const cruise = plan ? formatPlan({ ...plan, duration: '' }) : '';
   // As text, so the line is only drawn again when a point changes
-  const routeKey = JSON.stringify(from && to ? routePoints(plan?.route ?? '', waypointIndex, [...from, departure ?? ''], [...to, destination ?? '']) : []);
+  const routeKey = JSON.stringify(from && to ? routePoints(plan?.route ?? '', waypointIndex, airportPoint(from, departure), airportPoint(to, destination), airways, cruise) : []);
 
   useEffect(() => {
     const { waypoints, fetchWaypoints } = useWaypoint.getState();

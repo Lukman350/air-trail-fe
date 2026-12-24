@@ -4,10 +4,13 @@ import type { Cat021 } from '../model/cat021';
 import { flightLevelToMeters, toRad } from '@/shared/lib/geo';
 import { getIcons, type AircraftIcon } from '../model/icons';
 import { getEmergency } from '../model/emergency';
+import { getManeuver } from '../model/maneuver';
+import { airlinerLength } from '../model/airliners';
+import aircraftModels from './aircraftModels';
 import { withoutOverlap } from '@/shared/lib/labels';
 import { matchesFilter } from '@/features/filter/model/planeFilter';
 import { rotors } from '../model/rotors';
-import { Cartesian2, Cartesian3, Color, DistanceDisplayCondition, Ellipsoid, EllipsoidalOccluder, NearFarScalar } from '@cesium/core';
+import { BoundingSphere, Cartesian2, Cartesian3, Color, DistanceDisplayCondition, Ellipsoid, EllipsoidalOccluder, NearFarScalar } from '@cesium/core';
 import { BillboardCollection, HorizontalOrigin, LabelCollection, LabelStyle, SceneTransforms, VerticalOrigin, type Billboard, type Label, type Scene } from '@cesium/engine';
 import useMap, { requestRender } from '@/shared/map/useMap';
 import { follow } from '@/shared/map/view';
@@ -37,6 +40,13 @@ const NEAR_HEIGHTS = 5;
 const CHARACTER_WIDTH = 9;
 const LABEL_HEIGHT = 18;
 
+// Metres from the camera where a 3D model replaces the icon
+const MODEL_DISTANCE = 10_000;
+// Pixels. From further away the model is drawn too large, as an icon is.
+const MODEL_SIZE = 34;
+// Pixels between the middle of an icon and its callsign
+const LABEL_OFFSET = 20;
+
 // From this distance, everything at the airport would be one pile of icons
 const GROUND_DISTANCE = new DistanceDisplayCondition(0, 60_000);
 
@@ -61,7 +71,7 @@ const planes = createGroup();
 /** Airport vehicles. They are tracked like aircraft, but can be hidden separately. */
 export const vehicleLayer = createGroup();
 
-const aircraft = new Map<string, { billboard: Billboard; rotor?: Billboard; label: Label; group: typeof planes; emergency?: boolean }>();
+const aircraft = new Map<string, { billboard: Billboard; rotor?: Billboard; label: Label; group: typeof planes; emergency?: boolean; visible?: boolean; length?: number }>();
 
 let selected: string | undefined;
 let hovered: string | undefined;
@@ -185,7 +195,7 @@ const aircraftLayer = {
       const url = rotor ? `/assets/icons/helicopters/${icon}.svg` : `${import.meta.env.VITE_API_URL}/aircraft/${icon}.svg`;
 
       billboard.width = billboard.height = size;
-      label.pixelOffset = new Cartesian2(0, rotor ? -26 : -20);
+      label.pixelOffset = new Cartesian2(0, rotor ? -26 : -LABEL_OFFSET);
       billboard.setImage(icon, () => loadIcon(url, size));
 
       if (shapes.rotor) shapes.group.billboards.remove(shapes.rotor);
@@ -203,15 +213,18 @@ const aircraftLayer = {
 
     billboard.position = label.position = position;
     billboard.rotation = -toRad(data.heading ?? 0);
-    label.text = (data.callsign?.trim() || 'N/A') + (emergency ? ` ${data.mode3A}` : '');
+    const maneuver = getManeuver(data);
+    label.text = (data.callsign?.trim() || 'N/A') + (emergency ? ` ${data.mode3A}` : '') + (maneuver ? ` · ${maneuver}` : '');
 
     const nearOnly = data.onGround && icaoAddress !== selected;
     // Cesium's types do not allow undefined, which means no limit
     billboard.distanceDisplayCondition = (nearOnly ? GROUND_DISTANCE : undefined)!;
     label.distanceDisplayCondition = nearOnly ? GROUND_DISTANCE : LABEL_DISTANCE;
 
-    // This runs for every frame, so a new filter applies at once. arrange shows the label.
-    billboard.show = icaoAddress === selected || emergency || matchesFilter(data, useFilter.getState());
+    // This runs for every frame, so a new filter applies at once. arrange shows the label, or a model instead.
+    shapes.visible = billboard.show = icaoAddress === selected || emergency || !!data.near || matchesFilter(data, useFilter.getState());
+
+    shapes.length = data.vehicle ? undefined : airlinerLength(data.aircraftType);
 
     if (icaoAddress === selected) {
       pathLayer.moveTail(data, position, altitude);
@@ -252,7 +265,7 @@ const aircraftLayer = {
     requestRender();
   },
 
-  /** Shrinks and fades far aircraft, and hides callsigns that would cover nearer ones. Runs before each render. */
+  /** Shrinks and fades far aircraft, draws near ones in 3D, and hides callsigns that would cover nearer ones. Runs before each render. */
   arrange(scene: Scene) {
     const { camera } = scene;
     const near = NEAR_HEIGHTS * camera.positionCartographic.height;
@@ -263,9 +276,25 @@ const aircraftLayer = {
     const translucency = isLow ? new NearFarScalar(near, 1, far, 0.4) : undefined;
     const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, camera.positionWC);
     const labels = [];
+    const models = new Set<string>();
 
-    for (const [icaoAddress, { billboard, rotor, label, group, emergency }] of aircraft) {
+    for (const [icaoAddress, { billboard, rotor, label, group, emergency, visible, length }] of aircraft) {
       const isSelected = icaoAddress === selected;
+      const distance = Cartesian3.distance(camera.positionWC, billboard.position);
+      const isModel = !!(length && visible && group.visible && distance < MODEL_DISTANCE);
+
+      billboard.show = !!visible;
+      if (isModel) {
+        const pixel = camera.getPixelSize(new BoundingSphere(billboard.position, 0), scene.canvas.clientWidth, scene.canvas.clientHeight);
+        const size = Math.max(length, MODEL_SIZE * pixel);
+
+        models.add(icaoAddress);
+        billboard.show = !aircraftModels.draw(scene, icaoAddress, { position: billboard.position, heading: -billboard.rotation, length: size, color: billboard.color });
+        // Above the model, which grows when the camera comes closer
+        label.pixelOffset = new Cartesian2(0, -Math.max(LABEL_OFFSET, size / pixel / 2 + 8));
+      } else if (length) {
+        label.pixelOffset = new Cartesian2(0, -LABEL_OFFSET);
+      }
 
       // Cesium's types do not allow undefined, which means the same size at any distance
       for (const icon of rotor ? [billboard, rotor] : [billboard]) {
@@ -275,10 +304,9 @@ const aircraftLayer = {
 
       label.show = false;
 
-      const distance = Cartesian3.distance(camera.positionWC, billboard.position);
       const isFar = distance > Math.min(label.distanceDisplayCondition.far, far) && !isSelected;
 
-      if (!group.visible || !billboard.show || isFar || !occluder.isPointVisible(billboard.position)) continue;
+      if (!group.visible || !visible || isFar || !occluder.isPointVisible(billboard.position)) continue;
 
       const point = SceneTransforms.worldToWindowCoordinates(scene, billboard.position);
 
@@ -294,6 +322,8 @@ const aircraftLayer = {
         height: LABEL_HEIGHT,
       });
     }
+
+    aircraftModels.keep(scene, models);
 
     for (const { label } of withoutOverlap(labels.sort((a, b) => a.order - b.order))) label.show = true;
   },

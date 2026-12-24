@@ -1,5 +1,5 @@
 import usePlayback from '../store';
-import type { FlightSummary } from '../model/playback';
+import { formatFlight } from '../model/playback';
 import { Search } from 'lucide-react';
 import { useDock } from '@/shared/lib/dock';
 import { Button } from '@/shared/ui/button';
@@ -11,8 +11,6 @@ const fieldClass = 'h-9 w-full rounded border bg-background px-2 text-sm';
 const toInput = (time: number) => new Date(time - new Date(time).getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
 /** A cleared or half-typed input gives no time. */
 const fromInput = (value: string) => new Date(value).getTime();
-const formatFlight = ({ from, to }: FlightSummary) =>
-  `${new Date(from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} – ${new Date(to).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
 export default function PlaybackPanel() {
   const { from, to, only, query, flights, searching, start, setRange, setQuery, search, choose } = usePlayback();

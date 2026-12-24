@@ -65,3 +65,7 @@ export interface FlightSummary {
   from: number;
   to: number;
 }
+
+/** When a flight was, in local time */
+export const formatFlight = ({ from, to }: FlightSummary) =>
+  `${new Date(from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} – ${new Date(to).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;

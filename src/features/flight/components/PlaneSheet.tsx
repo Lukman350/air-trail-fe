@@ -4,10 +4,13 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/shared/ui/s
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { Button } from '@/shared/ui/button';
 import { getEmergency } from '@/features/traffic/model/emergency';
+import { getManeuver } from '@/features/traffic/model/maneuver';
 import { useAirport } from '@/features/airport';
 import { useDock } from '@/shared/lib/dock';
 import useMediaQuery, { DESKTOP } from '@/shared/lib/useMediaQuery';
-import { usePlayback } from '@/features/playback';
+import { FlightHistory, usePlayback } from '@/features/playback';
+import { WatchButton } from '@/features/alerts';
+import { getFlightId } from '@/features/filter/model/planeFilter';
 import usePlaneSheet from '../store/sheet';
 import useClickedPlane from '../store/selection';
 import { getFlightPhase } from '../model/flightPhase';
@@ -79,15 +82,18 @@ export default function PlaneSheet() {
           <div className="min-w-0">
             <SheetTitle className="font-mono text-xl font-semibold tracking-tight">
               {plane?.callsign?.trim() || 'N/A'}
-              {!plane?.vehicle && phase && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">{phase}</span>}
+              {!plane?.vehicle && phase && <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">{getManeuver(plane) ?? phase}</span>}
             </SheetTitle>
             <SheetDescription className="truncate font-mono text-xs">
               {plane?.vehicle ? 'Airport vehicle' : [plane?.registration, plane?.aircraftType].filter(Boolean).join(' · ') || plane?.icaoAddress}
             </SheetDescription>
           </div>
-          <Button variant={following ? 'default' : 'outline'} size="sm" className="h-7 shrink-0 cursor-pointer" aria-pressed={following} onClick={() => setFollowing(!following)}>
-            <Crosshair /> Follow
-          </Button>
+          <div className="flex shrink-0 gap-1">
+            {plane && !plane.vehicle && <WatchButton name={getFlightId(plane)} />}
+            <Button variant={following ? 'default' : 'outline'} size="sm" className="h-7 cursor-pointer" aria-pressed={following} onClick={() => setFollowing(!following)}>
+              <Crosshair /> Follow
+            </Button>
+          </div>
         </div>
 
         <div className="px-4 pb-4">
@@ -113,6 +119,9 @@ export default function PlaneSheet() {
               </TabsContent>
               <TabsContent value="aircraft" forceMount className={tabClass}>
                 <AircraftDetails plane={plane} />
+                {/* Only once the tab is open, so selecting a plane does not load it.
+                    On a phone the sheet covers the panel. */}
+                {tab === 'aircraft' && <FlightHistory key={plane.icaoAddress} icaoAddress={plane.icaoAddress} onChoose={desktop ? undefined : planeSheet.closeSheet} />}
               </TabsContent>
               <TabsContent value="plan" forceMount className={tabClass}>
                 <FlightPlan plane={plane} loading={routeLoading} />

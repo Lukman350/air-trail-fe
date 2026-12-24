@@ -2,6 +2,7 @@ import useAirport from '../store/airports';
 import type { Airport } from '../model/airport';
 import { useCat021 } from '@/features/traffic';
 import useRoutes from '../store/routes';
+import AirportStatistics from './AirportStatistics';
 import { selectPlane } from '@/features/flight';
 import { airportTraffic, type Traffic } from '../model/airportTraffic';
 import type { LatLon } from '@/features/flight/model/flightProgress';
@@ -17,12 +18,12 @@ const TABS = { arrivals: 'Arrivals', departures: 'Departures' } as const;
 const status = ({ plane, distance, timeLeft }: Traffic, tab: keyof typeof TABS) =>
   tab === 'arrivals' ? (timeLeft === undefined ? 'Landed' : `in ${formatDuration(timeLeft)}`) : plane.onGround ? 'On ground' : `${Math.round(distance)} km`;
 
-/** The aircraft on the map flying to and from an airport. */
-export default function AirportBoard({ airport }: { airport: Airport }) {
+/** The aircraft on the map flying to and from an airport, and its statistics. */
+export default function AirportBoard({ airport, onReplay }: { airport: Airport; onReplay: () => void }) {
   const aircrafts = useCat021((state) => state.aircrafts);
   const routes = useRoutes((state) => state.routes);
   const { worldAirports, fetchWorldAirports } = useAirport();
-  const [tab, setTab] = useState<keyof typeof TABS>('arrivals');
+  const [tab, setTab] = useState<keyof typeof TABS | 'statistics'>('arrivals');
 
   const planes = Object.values(aircrafts).map(({ current }) => current);
   // As text, so routes are only asked for when a callsign is new
@@ -41,31 +42,33 @@ export default function AirportBoard({ airport }: { airport: Airport }) {
     return known && [known[0], known[1]];
   };
   const traffic = airportTraffic(airport.code, planes, routes, getPosition);
-  const list = traffic[tab];
+  const tabs = [...Object.entries(TABS).map(([key, title]) => ({ key: key as keyof typeof TABS, title, count: traffic[key as keyof typeof TABS].length })), { key: 'statistics' as const, title: 'Statistics', count: undefined }];
 
   return (
     <div className="mt-4">
-      <div className="flex gap-5 border-b border-line" role="tablist">
-        {Object.entries(TABS).map(([key, title]) => (
+      <div className="flex gap-4 border-b border-line" role="tablist">
+        {tabs.map(({ key, title, count }) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={tab === key}
-            onClick={() => setTab(key as keyof typeof TABS)}
+            onClick={() => setTab(key)}
             className={cn(
               '-mb-px cursor-pointer rounded-t-sm border-b-2 pb-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
               tab === key ? 'border-signal font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
-            {title} <span className="tabular-nums text-muted-foreground">{traffic[key as keyof typeof TABS].length}</span>
+            {title} {count !== undefined && <span className="tabular-nums text-muted-foreground">{count}</span>}
           </button>
         ))}
       </div>
 
-      {list.length ? (
+      {tab === 'statistics' ? (
+        <AirportStatistics code={airport.code} timeZone={worldAirports?.[airport.code]?.[4]} onReplay={onReplay} />
+      ) : traffic[tab].length ? (
         <ul className="-mx-2 mt-1.5 max-h-48 overflow-y-auto [scrollbar-width:thin]">
-          {list.map((item) => {
+          {traffic[tab].map((item) => {
             const [, , iata, city] = worldAirports?.[item.airport] ?? [];
             // Landed or not yet departed
             const waiting = tab === 'arrivals' ? item.timeLeft === undefined : item.plane.onGround;
@@ -90,7 +93,7 @@ export default function AirportBoard({ airport }: { airport: Airport }) {
       ) : (
         <p className="py-4 text-sm text-muted-foreground">No {TABS[tab].toLowerCase()} on the map right now</p>
       )}
-      <p className="mt-2 text-[11px] text-muted-foreground">Usual routes, not flight plans</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">{tab === 'statistics' ? 'Only what was received, so some are missing' : 'Usual routes, not flight plans'}</p>
     </div>
   );
 }
