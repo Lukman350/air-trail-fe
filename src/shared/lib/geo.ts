@@ -30,10 +30,10 @@ export const bearing = (lat1: number, lon1: number, lat2: number, lon2: number) 
  * How many path points the aircraft has passed. Points are [longitude, latitude, ...], oldest first.
  * The aircraft is drawn smoothly, so the newest reported positions can be a bit ahead of it.
  */
-export function countPassed(points: number[][], { latitude, longitude, heading, onGround }: { latitude: number; longitude: number; heading: number; onGround?: boolean }) {
+export function countPassed(points: [number, number, ...unknown[]][], { latitude, longitude, heading, onGround }: { latitude: number; longitude: number; heading: number; onGround?: boolean }) {
   // Not further, because a parked aircraft may point at the path it came from
   const maxDistance = onGround ? 50 : 1000;
-  const isAhead = ([lon, lat]: number[]) =>
+  const isAhead = ([lon, lat]: [number, number, ...unknown[]]) =>
     distance(latitude, longitude, lat, lon) < maxDistance && Math.cos(toRad(bearing(latitude, longitude, lat, lon) - heading)) > 0;
   let count = points.length;
 
@@ -51,6 +51,13 @@ const ALTITUDE_COLORS: [number, number[]][] = [
   [10000, [124, 58, 237]],
   [13000, [214, 40, 40]],
 ];
+
+/** The direction in which the shortest way over the globe starts. bearing is for short distances. */
+export function courseTo(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const [from, to, turn] = [toRad(lat1), toRad(lat2), toRad(lon2 - lon1)];
+
+  return (toDeg(Math.atan2(Math.sin(turn) * Math.cos(to), Math.cos(from) * Math.sin(to) - Math.sin(from) * Math.cos(to) * Math.cos(turn))) + 360) % 360;
+}
 
 /** Flight path colour by altitude, like Flightradar24, but dark enough to read on the light map. */
 export function altitudeColor(meters: number) {

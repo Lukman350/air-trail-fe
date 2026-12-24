@@ -21,7 +21,7 @@ const lastTime = (list: PathPoint[]) => list.at(-1)?.[3] ?? 0;
 function setPoints(next: PathPoint[]) {
   points = next;
   useClickedPlane.setState({ path: points });
-  pathLayer.setPath(points.map(([longitude, latitude, flightLevel]) => [longitude, latitude, flightLevelToMeters(flightLevel)]));
+  pathLayer.setPath(points.map(([longitude, latitude, flightLevel, time]) => [longitude, latitude, flightLevelToMeters(flightLevel), time]));
 }
 
 /** Loads the path the clicked aircraft has flown so far. */

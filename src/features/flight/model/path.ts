@@ -1,19 +1,29 @@
 import { toRad } from '@/shared/lib/geo';
+import { ESTIMATED_AFTER } from '@/features/traffic/model/estimate';
 
 /** [longitude, latitude, flightLevel, unixMs] */
 export type PathPoint = [number, number, number, number];
 
-/** Longitude, latitude, metres */
-export type Coordinates = [number, number, number];
+/** Longitude, latitude, metres, unix ms */
+export type Coordinates = [number, number, number, number?];
 
 const CURVE_STEPS = 8;
+// Metres. Aircraft that stand still on the ground are not stored, so there silence says nothing.
+const MIN_GAP_ALTITUDE = 150;
+
+/** Whether no sensor saw the aircraft between two points of the path, so that nobody knows how it flew. */
+export const isGap = (from: Coordinates, to: Coordinates) =>
+  (to[3] ?? 0) - (from[3] ?? 0) > ESTIMATED_AFTER && Math.max(from[2], to[2]) > MIN_GAP_ALTITUDE;
 
 /**
  * The points to draw between points[index] and the next one, without those two, so that the path bends
- * smoothly through its points. Empty where it is straight.
+ * smoothly through its points. Empty where it is straight, and in a gap.
  */
 export function curveAfter(points: Coordinates[], index: number): Coordinates[] {
   const [from, to] = [points[index], points[index + 1]];
+
+  if (isGap(from, to)) return [];
+
   const scale = Math.cos(toRad(from[1]));
   const vector = (a: Coordinates, b: Coordinates) => [(b[0] - a[0]) * scale, b[1] - a[1]];
   const chord = vector(from, to);
@@ -22,7 +32,7 @@ export function curveAfter(points: Coordinates[], index: number): Coordinates[] 
   // At each end the path runs parallel to the line between the points around it, so a long straight piece
   // stays straight next to a turn. A corner of more than 90 degrees stays a corner.
   const direction = (before?: Coordinates, at?: Coordinates, after?: Coordinates) => {
-    if (!before || !at || !after) return chord;
+    if (!before || !at || !after || isGap(before, at) || isGap(at, after)) return chord;
 
     const [a, b] = [vector(before, at), vector(at, after)];
 

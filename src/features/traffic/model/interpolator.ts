@@ -1,5 +1,5 @@
 import type { Cat021 } from './cat021';
-import { bearing, destinationPoint, distance, toRad } from '@/shared/lib/geo';
+import { bearing, courseTo, destinationPoint, distance, toRad } from '@/shared/lib/geo';
 
 const KNOTS_TO_MPS = 0.514444;
 
@@ -60,9 +60,26 @@ interface InterpolatorConfig {
 /**
  * An aircraft is gone when its position is older than this. Same limits as maxAge in the backend.
  * Below 3,000 ft reports come every few seconds, so silence means it landed and must not fly on.
- * The ground radar is silent about parked aircraft for longer.
+ * The ground radar is silent about parked aircraft for longer. High and fast, an aircraft that no sensor
+ * sees is still flying; the backend leaves it out earlier when it has probably landed.
  */
-const getMaxPositionAge = ({ flightLevel, onGround }: Cat021) => (!onGround && (flightLevel ?? 0) < 30 ? 20000 : 120000);
+function getMaxPositionAge({ flightLevel, onGround, speed, heading, destination }: Cat021) {
+  if (onGround) return 120_000;
+  if ((flightLevel ?? 0) < 30) return 20_000;
+
+  if (flightLevel < 100 || speed < 100 || heading == null) return 120_000;
+
+  return destination ? 1_800_000 : 600_000;
+}
+
+// A lost aircraft flies straight on for this long, ms, and then turns to its destination. Both sooner and later
+// were further from where aircraft came back (measured on gaps in track_points, 2026-12-24).
+const STRAIGHT_ON = 600_000;
+// Degrees a second, as airliners turn up high
+const TURN_TO_DESTINATION = 1;
+
+// A circling aircraft waits here after its last report: straight on, it would end up further from the truth
+const MAX_CIRCLING_PREDICTION = 30_000;
 
 /**
  * On the ground things stop and turn at any moment, so a prediction is often wrong. They are drawn
@@ -145,6 +162,37 @@ function getClimbRate(report: Cat021, time: number, previous?: AircraftState) {
   const rate = (report.flightLevel - previous.report.flightLevel) / seconds;
 
   return seconds > 20 || Math.abs(rate) > MAX_CLIMB_RATE ? 0 : rate;
+}
+
+/** Where an aircraft is after turning at an even rate. The straight line between the ends of the curve is a bit shorter than the curve. */
+function flyTurn(latitude: number, longitude: number, heading: number, turn: number, metres: number) {
+  const halfTurn = toRad(turn / 2);
+
+  return destinationPoint(latitude, longitude, heading + turn / 2, metres * (halfTurn ? Math.sin(halfTurn) / halfTurn : 1));
+}
+
+/** Where an aircraft is, and its heading, some seconds after it began to turn to its destination. speed in metres a second. */
+function flyToDestination(from: [number, number], heading: number, speed: number, seconds: number, [longitude, latitude]: [number, number]): [number, number, number] {
+  let turn = 0;
+  let end = from;
+
+  // The turn moves the aircraft, which changes the way to the destination a little
+  for (let i = 0; i < 3; i++) {
+    turn = turnTo(heading, courseTo(...end, latitude, longitude));
+    end = flyTurn(...from, heading, turn, (speed * Math.abs(turn)) / TURN_TO_DESTINATION);
+  }
+
+  const straight = seconds - Math.abs(turn) / TURN_TO_DESTINATION;
+
+  if (straight < 0) {
+    const part = Math.sign(turn) * TURN_TO_DESTINATION * seconds;
+
+    return [...flyTurn(...from, heading, part, speed * seconds), heading + part];
+  }
+
+  const course = courseTo(...end, latitude, longitude);
+
+  return [...destinationPoint(...end, course, Math.min(speed * straight, distance(...end, latitude, longitude))), course];
 }
 
 function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat021, time: number) {
@@ -347,10 +395,7 @@ export class Cat021Interpolator {
     const seconds = Math.min(time - last.time, maxPrediction) / 1000;
     const turning = Math.min(seconds, TURN_DURATION);
     const turn = turnRate * turning;
-    // The straight line between the ends of the curve is a bit shorter than the curve
-    const halfTurn = toRad(turn / 2);
-    const chord = speed * turning * (halfTurn ? Math.sin(halfTurn) / halfTurn : 1);
-    const end = destinationPoint(last.latitude, last.longitude, report.heading + turn / 2, chord);
+    const end = flyTurn(last.latitude, last.longitude, report.heading, turn, speed * turning);
 
     return destinationPoint(...end, report.heading + turn, speed * (seconds - turning));
   }
@@ -396,7 +441,7 @@ export class Cat021Interpolator {
     }
 
     const delay = this.delayAt(state, now);
-    const maxPrediction = report.onGround ? GROUND_DELAY - delay : Infinity;
+    const maxPrediction = report.onGround ? GROUND_DELAY - delay : report.circling ? MAX_CIRCLING_PREDICTION : Infinity;
     let [latitude, longitude] = this.locate(state, now - delay, maxPrediction);
 
     if (report.onGround) {
@@ -409,8 +454,14 @@ export class Cat021Interpolator {
     const offset = offsetAt(state, now);
     const seconds = (now - state.trail[state.trail.length - 1].time) / 1000;
     const predicted = Math.max(0, Math.min(seconds, TURN_DURATION));
-    const heading = (report.heading ?? 0) + state.turnRate * predicted;
+    let heading = (report.heading ?? 0) + state.turnRate * predicted;
     const flightLevel = (report.flightLevel ?? 0) + state.climbRate * predicted;
+
+    if (report.destination && seconds * 1000 > STRAIGHT_ON) {
+      const turnsAt = this.locate(state, state.trail[state.trail.length - 1].time + STRAIGHT_ON, Infinity);
+
+      [latitude, longitude, heading] = flyToDestination(turnsAt, heading, report.speed * KNOTS_TO_MPS, seconds - STRAIGHT_ON / 1000, report.destination);
+    }
 
     return {
       latitude: latitude + offset.latitude,

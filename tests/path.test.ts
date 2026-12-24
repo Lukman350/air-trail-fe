@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { curveAfter, type Coordinates } from '@/features/flight/model/path';
+import { curveAfter, isGap, type Coordinates } from '@/features/flight/model/path';
+import { getLostTime } from '@/features/traffic/model/estimate';
 
 const METERS = 111_195;
 
@@ -37,4 +38,21 @@ test('keeps sharp corners, the ends of the path and repeated points', () => {
   const repeated: Coordinates[] = [[103, 0, 0], [103.1, 0, 0], [103.1, 0, 0], [103.1, 0.1, 0]];
 
   for (const i of [0, 1, 2]) expect(curveAfter(repeated, i).flat().every(Number.isFinite)).toBe(true);
+});
+
+test('a gap is straight and does not bend the path around it, but silence on the ground is no gap', () => {
+  // HVN657 flew a holding, and came back 5 minutes later further south (2026-12-24)
+  const path: Coordinates[] = [[104.197, 2.251, 7376, 0], [104.183, 2.255, 7330, 8_000], [104.121, 1.818, 5105, 334_000], [104.121, 1.758, 4923, 378_000]];
+
+  expect(path.slice(1).map((point, i) => isGap(path[i], point))).toEqual([false, true, false]);
+  for (const i of [0, 1, 2]) expect(curveAfter(path, i)).toEqual([]);
+
+  expect(isGap([106.65, -6.12, 0, 0], [106.65, -6.13, 0, 600_000])).toBe(false);
+});
+
+test('an aircraft is lost 2 minutes after its last position, but not on the ground or in the playback', () => {
+  expect(getLostTime({ positionTimeMs: 0 }, 120_000)).toBeUndefined();
+  expect(getLostTime({ positionTimeMs: 0 }, 120_001)).toBe(120_001);
+  expect(getLostTime({ positionTimeMs: 0, onGround: true }, 600_000)).toBeUndefined();
+  expect(getLostTime({}, 600_000)).toBeUndefined();
 });

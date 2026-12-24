@@ -58,10 +58,62 @@ test('glides to a corrected position and turns the short way', () => {
 test('reports an aircraft as gone once its position is 2 minutes old', () => {
   const { interpolator, at, gone } = setup();
   at(T);
-  interpolator.updateAircraft('a', report(100, T - 115_000));
+  interpolator.updateAircraft('a', { ...report(100, T - 115_000), flightLevel: 80 });
   at(T + 5_000);
   expect(gone).toEqual([]);
   at(T + 5_001);
+  expect(gone).toEqual(['a']);
+});
+
+test('a high aircraft that no sensor sees flies on for 10 minutes, a circling one waits', () => {
+  const { interpolator, at, gone } = setup();
+  const repeat = (ms: number, circling?: boolean) => {
+    setSystemTime(new Date(ms));
+    interpolator.updateAircraft('a', { ...report(100, T), circling });
+    return at(ms).longitude!;
+  };
+  at(T);
+  expect(repeat(T + 300_000)).toBeCloseTo(100.4996, 2);
+  expect(repeat(T + 600_000)).toBeCloseTo(100.999, 2);
+  expect(gone).toEqual([]);
+  repeat(T + 600_001);
+  expect(gone).toEqual(['a']);
+
+  interpolator.removeAircraft('a');
+  at(T);
+  expect(repeat(T + 30_000, true)).toBeCloseTo(100.05, 3);
+  expect(repeat(T + 300_000, true)).toBeCloseTo(100.05, 3);
+});
+
+test('after 10 minutes a lost aircraft turns smoothly to its destination, and stops there', () => {
+  const { interpolator, at, gone } = setup();
+  // 0.999 degrees east after 10 minutes; the destination is north of there
+  const lost = { ...report(100, T), destination: [101, 0.5] as [number, number] };
+  let before: { latitude: number; longitude: number; heading: number } | undefined;
+
+  for (let second = 590; second <= 720; second++) {
+    setSystemTime(new Date(T + second * 1000));
+    interpolator.updateAircraft('a', lost);
+    const { latitude, longitude, heading } = { ...at(T + second * 1000) } as Required<Pick<Cat021, 'latitude' | 'longitude' | 'heading'>>;
+
+    if (before) {
+      // 185 m a second, and a degree of turn
+      expect(Math.hypot(latitude - before.latitude, longitude - before.longitude)).toBeCloseTo(0.00167, 4);
+      expect(Math.abs(((heading - before.heading + 540) % 360) - 180)).toBeLessThan(1.1);
+    }
+    before = { latitude, longitude, heading };
+  }
+  expect(Math.min(before!.heading, 360 - before!.heading)).toBeLessThan(15);
+
+  setSystemTime(new Date(T + 1_700_000));
+  interpolator.updateAircraft('a', lost);
+  expect(at(T + 1_700_000).latitude).toBeCloseTo(0.5, 2);
+  expect(at(T + 1_700_000).longitude).toBeCloseTo(101, 2);
+  expect(gone).toEqual([]);
+
+  setSystemTime(new Date(T + 1_800_001));
+  interpolator.updateAircraft('a', lost);
+  at(T + 1_800_001);
   expect(gone).toEqual(['a']);
 });
 
