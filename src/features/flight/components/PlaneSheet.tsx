@@ -21,6 +21,7 @@ import FlightCard from './FlightCard';
 import FlightCardSkeleton from './FlightCardSkeleton';
 import FlightPlan from './FlightPlan';
 import AircraftDetails from './AircraftDetails';
+import PathDownload from './PathDownload';
 import PhotoCarousel from './PhotoCarousel';
 import PlaneDetails from './PlaneDetails';
 
@@ -115,6 +116,7 @@ export default function PlaneSheet() {
                     <History /> Playback this flight
                   </Button>
                 )}
+                <PathDownload name={getFlightId(plane)} />
                 <PlaneDetails plane={plane} emergency={emergency} />
               </TabsContent>
               <TabsContent value="aircraft" forceMount className={tabClass}>

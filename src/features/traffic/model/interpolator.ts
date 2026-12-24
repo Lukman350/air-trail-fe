@@ -33,6 +33,8 @@ interface AircraftState {
   turnRate: number;
   /** The turn between the last two headings. For radar it only becomes turnRate once confirmed. */
   measuredTurn: number;
+  /** Flight levels a second, up. Only in the air. */
+  climbRate: number;
   receivedAt: number;
   /** Distance between the drawn and the predicted position when the report came in. Fades to zero. */
   offset: Position;
@@ -87,8 +89,10 @@ const ROPE_LENGTH = 15;
 // Degrees a millisecond
 const MAX_TURN_RATE = 25 / 1000;
 
-// Seconds that a turn is expected to go on after the last report
+// Seconds that a turn or climb is expected to go on after the last report
 const TURN_DURATION = 12;
+// Flight levels a second: 9,000 ft a minute. More is a wrong altitude.
+const MAX_CLIMB_RATE = 1.5;
 // Degrees a second. Airliners turn at 3 at most; more is a wrong heading.
 const MAX_AIR_TURN_RATE = 4;
 // A wrong heading is more visible than a wrong position, so it is corrected faster
@@ -139,6 +143,20 @@ function getTurn(report: Cat021, time: number, previous?: AircraftState): Pick<A
   return { turnRate: before * rate > 0 ? slowest : 0, measuredTurn: rate };
 }
 
+/** How fast the aircraft climbs, from its last two reports. Without this it is drawn 100 m too low in every climb. */
+function getClimbRate(report: Cat021, time: number, previous?: AircraftState) {
+  if (!previous || report.onGround || report.flightLevel == null || previous.report.flightLevel == null || report.asterixType !== previous.report.asterixType) return 0;
+
+  const seconds = (time - previous.trail[previous.trail.length - 1].time) / 1000;
+
+  // The same position again
+  if (seconds < 0.5) return previous.climbRate;
+
+  const rate = (report.flightLevel - previous.report.flightLevel) / seconds;
+
+  return seconds > 20 || Math.abs(rate) > MAX_CLIMB_RATE ? 0 : rate;
+}
+
 function extendTrail(trail: TrailPoint[], { latitude, longitude, onGround }: Cat021, time: number) {
   const last = trail.at(-1);
 
@@ -185,6 +203,7 @@ export class Cat021Interpolator {
     const next: AircraftState = {
       report,
       ...getTurn(report, time, previous),
+      climbRate: getClimbRate(report, time, previous),
       receivedAt: now,
       offset: NO_OFFSET,
       drift: NO_OFFSET,
@@ -250,14 +269,14 @@ export class Cat021Interpolator {
   }
 
   /** Where the aircraft is drawn now, which can be km from its last report while a correction fades. */
-  getPosition(icaoAddress: string): { latitude: number; longitude: number } | undefined {
+  getPosition(icaoAddress: string): { latitude: number; longitude: number; flightLevel: number } | undefined {
     const state = this.aircraftStates.get(icaoAddress);
 
     if (!state) return undefined;
 
-    const { latitude, longitude } = this.positionAt(state, Date.now());
+    const { latitude, longitude, flightLevel } = this.positionAt(state, Date.now());
 
-    return { latitude, longitude };
+    return { latitude, longitude, flightLevel };
   }
 
   /** How many ms ago the drawn position was. */
@@ -399,12 +418,14 @@ export class Cat021Interpolator {
 
     const offset = offsetAt(state, now);
     const seconds = (now - state.trail[state.trail.length - 1].time) / 1000;
-    const heading = (report.heading ?? 0) + state.turnRate * Math.max(0, Math.min(seconds, TURN_DURATION));
+    const predicted = Math.max(0, Math.min(seconds, TURN_DURATION));
+    const heading = (report.heading ?? 0) + state.turnRate * predicted;
+    const flightLevel = (report.flightLevel ?? 0) + state.climbRate * predicted;
 
     return {
       latitude: latitude + offset.latitude,
       longitude: longitude + offset.longitude,
-      flightLevel: (report.flightLevel ?? 0) + offset.flightLevel,
+      flightLevel: Math.max(0, flightLevel + offset.flightLevel),
       heading: (heading + offset.heading + 720) % 360,
     };
   }

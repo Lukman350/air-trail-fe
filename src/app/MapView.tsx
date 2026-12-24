@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Cartesian3, type Cartesian2 } from '@cesium/core';
+import { Cartesian3, Cartographic, Math as CesiumMath, type Cartesian2 } from '@cesium/core';
 import { ScreenSpaceEventHandler, ScreenSpaceEventType } from '@cesium/engine';
 import '@cesium/engine/Source/Widget/CesiumWidget.css';
 import useMap from '@/shared/map/useMap';
@@ -8,6 +8,7 @@ import MapBalloon from '@/shared/map/MapBalloon';
 import { aircraftLayer, nearLayer, useCat021 } from '@/features/traffic';
 import { airportLayer, getAirportPosition, AirportBalloon, useAirport } from '@/features/airport';
 import { pathLayer, RouteLegCard, routeLayer, selectPlane, useClickedPlane } from '@/features/flight';
+import { measureLayer, useMeasure, type MeasurePoint } from '@/features/measure';
 import { SigmetCard, sigmetLayer, useSigmets } from '@/features/weather';
 import type { Airport } from '@/features/airport';
 import type { RouteLeg } from '@/features/flight';
@@ -23,6 +24,25 @@ const REPLAY_HEIGHT = 50_000;
 
 const isLeg = (picked: Picked): picked is RouteLeg => typeof picked === 'object' && 'from' in picked;
 const isSigmet = (picked: Picked): picked is Sigmet => typeof picked === 'object' && 'areas' in picked;
+const isAirport = (picked: Picked): picked is Airport => typeof picked === 'object' && !isLeg(picked) && !isSigmet(picked);
+
+/** The clicked aircraft or airport itself, because the ground behind a flying aircraft can be far away; else the ground. */
+function toMeasurePoint(picked: Picked, ground?: Cartesian3): MeasurePoint | undefined {
+  if (isAirport(picked)) return { latitude: picked.latitude, longitude: picked.longitude };
+
+  const aircraft = typeof picked === 'string' ? aircraftLayer.getPosition(picked) : undefined;
+  const position = aircraft ?? ground;
+
+  if (!position) return undefined;
+
+  const { latitude, longitude } = Cartographic.fromCartesian(position);
+
+  return {
+    latitude: CesiumMath.toDegrees(latitude),
+    longitude: CesiumMath.toDegrees(longitude),
+    speed: aircraft && useCat021.getState().aircrafts[picked as string]?.current.speed,
+  };
+}
 
 export default function MapView() {
   const mapElement = useRef<HTMLDivElement>(null);
@@ -35,6 +55,8 @@ export default function MapView() {
   // Not after it ended, or while the layer is off
   const sigmet = useSigmets((state) => state.sigmets?.find(({ raw }) => raw === selectedSigmet?.sigmet.raw));
   const icaoAddress = useClickedPlane((state) => state.plane?.icaoAddress);
+  // A balloon would be in the way of the points to choose
+  const balloonMap = useMeasure((state) => state.active) ? undefined : map;
 
   useEffect(() => {
     if (mapElement.current) initMap(mapElement.current);
@@ -45,7 +67,7 @@ export default function MapView() {
 
     const { scene } = map;
 
-    for (const primitive of [...sigmetLayer.primitives, ...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...nearLayer.primitives, ...aircraftLayer.primitives]) {
+    for (const primitive of [...sigmetLayer.primitives, ...routeLayer.primitives, ...pathLayer.primitives, ...airportLayer.primitives, ...nearLayer.primitives, ...measureLayer.primitives, ...aircraftLayer.primitives]) {
       if (!scene.primitives.contains(primitive)) scene.primitives.add(primitive);
     }
 
@@ -64,7 +86,7 @@ export default function MapView() {
     handler.setInputAction(({ endPosition }: ScreenSpaceEventHandler.MotionEvent) => {
       const picked = pick(endPosition);
 
-      scene.canvas.style.cursor = picked ? 'pointer' : '';
+      scene.canvas.style.cursor = useMeasure.getState().active ? 'crosshair' : picked ? 'pointer' : '';
       aircraftLayer.setHovered(typeof picked === 'string' ? picked : undefined);
     }, ScreenSpaceEventType.MOUSE_MOVE);
 
@@ -74,7 +96,14 @@ export default function MapView() {
       const ray = map.camera.getPickRay(position);
       const ground = ray && scene.globe.pick(ray, scene);
 
-      setSelectedAirport(typeof picked === 'object' && !isLeg(picked) && !isSigmet(picked) ? picked : undefined);
+      if (useMeasure.getState().active) {
+        const point = toMeasurePoint(picked, ground);
+
+        if (point) useMeasure.getState().add(point);
+        return;
+      }
+
+      setSelectedAirport(isAirport(picked) ? picked : undefined);
       setSelectedSigmet(isSigmet(picked) && ground ? { sigmet: picked, position: ground } : undefined);
       setSelectedLeg(isLeg(picked) && ground ? { leg: picked, position: ground, icaoAddress: useClickedPlane.getState().plane?.icaoAddress } : undefined);
 
@@ -82,7 +111,7 @@ export default function MapView() {
         const plane = useCat021.getState().aircrafts[picked]?.current;
 
         if (plane) selectPlane(plane);
-      } else if (picked && !isLeg(picked) && !isSigmet(picked)) {
+      } else if (isAirport(picked)) {
         useClickedPlane.getState().setFollowing(false);
         panTo(map, getAirportPosition(picked));
       }
@@ -109,14 +138,14 @@ export default function MapView() {
   return (
     <div className="relative w-screen h-screen overflow-hidden">
       <div ref={mapElement} className="size-full" />
-      {map && selectedAirport && <AirportBalloon map={map} airport={selectedAirport} onReplay={() => showReplay(selectedAirport)} />}
-      {map && selectedLeg && selectedLeg.icaoAddress === icaoAddress && (
-        <MapBalloon map={map} position={selectedLeg.position}>
+      {balloonMap && selectedAirport && <AirportBalloon map={balloonMap} airport={selectedAirport} onReplay={() => showReplay(selectedAirport)} />}
+      {balloonMap && selectedLeg && selectedLeg.icaoAddress === icaoAddress && (
+        <MapBalloon map={balloonMap} position={selectedLeg.position}>
           <RouteLegCard leg={selectedLeg.leg} />
         </MapBalloon>
       )}
-      {map && selectedSigmet && sigmet && (
-        <MapBalloon map={map} position={selectedSigmet.position}>
+      {balloonMap && selectedSigmet && sigmet && (
+        <MapBalloon map={balloonMap} position={selectedSigmet.position}>
           <SigmetCard sigmet={sigmet} />
         </MapBalloon>
       )}
