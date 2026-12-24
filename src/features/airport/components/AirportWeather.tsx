@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { fetchMetar } from '../api';
 import { describeWeather, visibilityKm, type Metar } from '../model/metar';
+import { formatTime, t } from '@/shared/lib/i18n';
 import { cn } from '@/shared/lib/cn';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 // The colors pilots know these by
 const CATEGORIES: Record<string, { className: string; title: string }> = {
-  VFR: { className: 'bg-green-600/10 text-green-700', title: 'Visual flight rules' },
-  MVFR: { className: 'bg-blue-600/10 text-blue-700', title: 'Marginal visual flight rules' },
-  IFR: { className: 'bg-red-600/10 text-red-700', title: 'Instrument flight rules' },
-  LIFR: { className: 'bg-fuchsia-600/10 text-fuchsia-700', title: 'Low instrument flight rules' },
+  VFR: { className: 'bg-green-600/10 text-green-700', title: t('Visual flight rules') },
+  MVFR: { className: 'bg-blue-600/10 text-blue-700', title: t('Marginal visual flight rules') },
+  IFR: { className: 'bg-red-600/10 text-red-700', title: t('Instrument flight rules') },
+  LIFR: { className: 'bg-fuchsia-600/10 text-fuchsia-700', title: t('Low instrument flight rules') },
 };
 
 /** The latest METAR of an airport: temperature, weather, wind, visibility and pressure. */
@@ -32,20 +33,20 @@ export default function AirportWeather({ code }: { code: string }) {
   }, [code]);
 
   if (metar === undefined) return <Skeleton className="mt-4 h-[104px]" />;
-  if (metar === null) return <p className="mt-4 text-xs text-muted-foreground">No weather report from this airport</p>;
+  if (metar === null) return <p className="mt-4 text-xs text-muted-foreground">{t('No weather report from this airport')}</p>;
 
   const { temp, dewp, wdir, wspd, wgst, altim, fltCat, rawOb, obsTime } = metar;
   const category = fltCat ? CATEGORIES[fltCat] : undefined;
   const direction = typeof wdir === 'number' ? wdir : undefined;
   const speed = wgst ? `${wspd}G${wgst} kt` : `${wspd} kt`;
-  const wind = wspd == null ? '—' : wspd === 0 ? 'Calm' : `${direction === undefined ? 'VRB' : `${direction}°`} ${speed}`;
+  const wind = wspd == null ? '—' : wspd === 0 ? t('Calm') : `${direction === undefined ? 'VRB' : `${direction}°`} ${speed}`;
   const visibility = visibilityKm(metar.visib);
 
   return (
     <div className="mt-4">
       <div className="flex items-center gap-3">
         {temp != null && (
-          <span className="text-2xl font-medium leading-none tabular-nums" title={dewp == null ? undefined : `Dew point ${Math.round(dewp)}°C`}>
+          <span className="text-2xl font-medium leading-none tabular-nums" title={dewp == null ? undefined : t('Dew point {temperature}°C', { temperature: Math.round(dewp) })}>
             {Math.round(temp)}°C
           </span>
         )}
@@ -59,7 +60,7 @@ export default function AirportWeather({ code }: { code: string }) {
 
       <dl className="mt-3 grid grid-cols-[1.4fr_1fr_1fr] gap-2 text-sm tabular-nums">
         <div>
-          <dt className="text-[11px] text-muted-foreground">Wind</dt>
+          <dt className="text-[11px] text-muted-foreground">{t('Wind')}</dt>
           <dd className="flex items-center gap-1">
             {/* Points where the wind blows to */}
             {direction !== undefined && !!wspd && <ArrowDown aria-hidden className="size-3.5 shrink-0" style={{ transform: `rotate(${direction}deg)` }} />}
@@ -67,7 +68,7 @@ export default function AirportWeather({ code }: { code: string }) {
           </dd>
         </div>
         <div>
-          <dt className="text-[11px] text-muted-foreground">Visibility</dt>
+          <dt className="text-[11px] text-muted-foreground">{t('Visibility')}</dt>
           <dd>{visibility ? `${visibility} km` : '—'}</dd>
         </div>
         <div>
@@ -76,7 +77,7 @@ export default function AirportWeather({ code }: { code: string }) {
         </div>
       </dl>
 
-      <p className="mt-2 break-words font-mono text-[11px] leading-snug text-muted-foreground" title={`Observed ${new Date(obsTime * 1000).toLocaleString()}`}>
+      <p className="mt-2 break-words font-mono text-[11px] leading-snug text-muted-foreground" title={t('Observed {time}', { time: formatTime(obsTime * 1000, { dateStyle: 'medium', timeStyle: 'short' }) })}>
         {rawOb}
       </p>
     </div>

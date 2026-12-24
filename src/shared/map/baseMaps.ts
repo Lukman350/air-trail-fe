@@ -1,4 +1,5 @@
 import { Credit, ImageryLayer, OpenStreetMapImageryProvider } from '@cesium/engine';
+import { t } from '@/shared/lib/i18n';
 
 export type BaseMapId = 'light' | 'osm';
 
@@ -13,7 +14,7 @@ const openStreetMap = () =>
 
 export const BASE_MAPS: Record<BaseMapId, { name: string; createLayer: () => ImageryLayer }> = {
   // The same tiles, pale and grey, so the aircraft stand out. Light basemaps without a key (CARTO) now need one.
-  light: { name: 'Light', createLayer: () => new ImageryLayer(openStreetMap(), { saturation: 0.35, brightness: 1.05, contrast: 0.95, gamma: 1.05 }) },
+  light: { name: t('Light'), createLayer: () => new ImageryLayer(openStreetMap(), { saturation: 0.35, brightness: 1.05, contrast: 0.95, gamma: 1.05 }) },
   osm: { name: 'OpenStreetMap', createLayer: () => new ImageryLayer(openStreetMap()) },
 };
 

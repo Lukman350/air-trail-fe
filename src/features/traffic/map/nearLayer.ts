@@ -3,6 +3,7 @@ import type { Pair } from '../model/proximity';
 import { Cartesian3, Color } from '@cesium/core';
 import { HorizontalOrigin, LabelCollection, LabelStyle, Material, PolylineCollection, VerticalOrigin, type Label, type Polyline } from '@cesium/engine';
 import { requestRender } from '@/shared/map/useMap';
+import { formatNumber } from '@/shared/lib/i18n';
 
 const SIGNAL = Color.fromCssColorString('#e8590c');
 
@@ -25,7 +26,7 @@ const nearLayer = {
       label: labels.add({
         // arrange puts it in place
         position: Cartesian3.ZERO,
-        text: `${pair.near.distance.toFixed(1)} NM · ${Math.round(pair.near.height / 100) * 100} ft`,
+        text: `${formatNumber(pair.near.distance, 1)} NM · ${Math.round(pair.near.height / 100) * 100} ft`,
         font: '600 12px "IBM Plex Sans", sans-serif',
         fillColor: Color.fromCssColorString('#1d3557'),
         outlineColor: Color.WHITE,

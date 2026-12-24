@@ -1,15 +1,16 @@
+import { CLOCK, formatTime, t } from '@/shared/lib/i18n';
 import { describeSigmet, type Sigmet } from '../model/sigmet';
 
-const clock = (time: number) => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const clock = (time: number) => formatTime(time, CLOCK);
 
 /** A weather warning in words: what, how high, where it moves and until when, with the original text. */
 export default function SigmetCard({ sigmet }: { sigmet: Sigmet }) {
   const { title, detail, heights, movement, change, region } = describeSigmet(sigmet);
   const rows = [
-    ['Height', heights],
-    ['Valid', `${clock(sigmet.validFrom)}–${clock(sigmet.validTo)}`],
-    ['Movement', movement],
-    ...(change ? [['Strength', change]] : []),
+    [t('Height'), heights],
+    [t('Valid'), `${clock(sigmet.validFrom)}–${clock(sigmet.validTo)}`],
+    [t('Movement'), movement],
+    ...(change ? [[t('Strength'), change]] : []),
   ];
 
   return (

@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react';
+import { t } from '@/shared/lib/i18n';
 import { Button } from '@/shared/ui/button';
 import useClickedPlane from '../store/selection';
 import { pathFileName, pathToCsv, pathToKml } from '../model/pathExport';
@@ -23,11 +24,11 @@ export default function PathDownload({ name }: { name: string }) {
 
   return (
     <div className="mb-4 grid grid-cols-2 gap-2">
-      <Button variant="outline" size="sm" className="cursor-pointer" aria-label="Download path as KML, for Google Earth" title="For Google Earth" onClick={() => save(`${fileName}.kml`, 'application/vnd.google-earth.kml+xml', pathToKml(name, path))}>
-        <Download /> Path as KML
+      <Button variant="outline" size="sm" className="cursor-pointer" aria-label={t('Download path as KML, for Google Earth')} title={t('For Google Earth')} onClick={() => save(`${fileName}.kml`, 'application/vnd.google-earth.kml+xml', pathToKml(name, path))}>
+        <Download /> {t('Path as KML')}
       </Button>
-      <Button variant="outline" size="sm" className="cursor-pointer" aria-label="Download path as CSV, for a spreadsheet" title="For a spreadsheet" onClick={() => save(`${fileName}.csv`, 'text/csv', pathToCsv(path))}>
-        <Download /> Path as CSV
+      <Button variant="outline" size="sm" className="cursor-pointer" aria-label={t('Download path as CSV, for a spreadsheet')} title={t('For a spreadsheet')} onClick={() => save(`${fileName}.csv`, 'text/csv', pathToCsv(path))}>
+        <Download /> {t('Path as CSV')}
       </Button>
     </div>
   );

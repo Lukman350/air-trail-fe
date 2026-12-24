@@ -1,6 +1,7 @@
 import { selectPlane } from '@/features/flight';
 import { useCat021 } from '@/features/traffic';
 import { nameOf } from '@/features/traffic/model/proximity';
+import { formatNumber, t } from '@/shared/lib/i18n';
 import { Button } from '@/shared/ui/button';
 import { describeWhere, findNearby, MAX_DISTANCE } from '../model/nearby';
 import useNearby from '../store';
@@ -17,13 +18,13 @@ export default function NearbyPanel() {
       <div className="grid gap-3 text-sm" role="alert">
         <p>{error}</p>
         <Button variant="outline" size="sm" className="w-fit cursor-pointer" onClick={locate}>
-          Try again
+          {t('Try again')}
         </Button>
       </div>
     );
   }
 
-  if (!position) return <p className="text-sm text-muted-foreground">Finding your location. Your browser may ask for permission.</p>;
+  if (!position) return <p className="text-sm text-muted-foreground">{t('Finding your location. Your browser may ask for permission.')}</p>;
 
   const nearby = findNearby(
     Object.values(aircrafts).map(({ current }) => current),
@@ -43,16 +44,16 @@ export default function NearbyPanel() {
                 </span>
                 <span className="grid text-right font-mono">
                   <span>{describeWhere(position, plane)}</span>
-                  {plane.flightLevel != null && <span className="text-xs text-muted-foreground">{Math.round(plane.flightLevel * 100).toLocaleString('en')} ft</span>}
+                  {plane.flightLevel != null && <span className="text-xs text-muted-foreground">{formatNumber(plane.flightLevel * 100)} ft</span>}
                 </span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">No aircraft in the air within {MAX_DISTANCE} km of you</p>
+        <p className="text-sm text-muted-foreground">{t('No aircraft in the air within {distance} km of you', { distance: MAX_DISTANCE })}</p>
       )}
-      <p className="text-[11px] text-muted-foreground">Air Trail does not send your location to its server.</p>
+      <p className="text-[11px] text-muted-foreground">{t('Air Trail does not send your location to its server.')}</p>
     </div>
   );
 }

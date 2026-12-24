@@ -6,6 +6,7 @@ import { selectPlane } from '@/features/flight';
 import { getEmergency } from '../model/emergency';
 import { findPairs, nameOf } from '../model/proximity';
 import type { StreamStatus } from '../model/streamStatus';
+import { CLOCK, formatTime, t } from '@/shared/lib/i18n';
 
 const MAX_RANGE = 500_000;
 
@@ -14,12 +15,12 @@ function describeStream(status: StreamStatus) {
   const times = getStreamTimes();
 
   if (!times) return null;
-  if (status === 'delayed') return 'Live data is delayed';
+  if (status === 'delayed') return t('Live data is delayed');
   if (status !== 'lost') return null;
 
   return times.messageAt
-    ? `No live data since ${new Date(times.messageAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
-    : 'Live data is not available, trying again';
+    ? t('No live data since {time}', { time: formatTime(times.messageAt, CLOCK) })
+    : t('Live data is not available, trying again');
 }
 
 /** At the top of the map: when it is not live, and the aircraft that squawk an emergency or come close to another one. */
@@ -48,7 +49,7 @@ export default function EmergencyAlert() {
           onClick={() => selectPlane(plane, MAX_RANGE)}
         >
           <TriangleAlert className="size-4 shrink-0" aria-hidden />
-          {nameOf(plane)} squawks {plane.mode3A}: {getEmergency(plane)}
+          {t('{name} squawks {code}: {emergency}', { name: nameOf(plane), code: plane.mode3A ?? '', emergency: getEmergency(plane) ?? '' })}
         </button>
       ))}
       {/* Without the distance, which changes all the time and would be read aloud again */}
@@ -60,7 +61,7 @@ export default function EmergencyAlert() {
           onClick={() => selectPlane(plane, MAX_RANGE)}
         >
           <TriangleAlert className="size-4 shrink-0 text-signal" aria-hidden />
-          {nameOf(plane)} and {nameOf(other)} are {near.seconds ? 'getting close' : 'close together'}
+          {t(near.seconds ? '{name} and {other} are getting close' : '{name} and {other} are close together', { name: nameOf(plane), other: nameOf(other) })}
         </button>
       ))}
     </div>

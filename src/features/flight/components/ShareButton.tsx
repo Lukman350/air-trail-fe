@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { copyLink } from '@/shared/lib/copyLink';
+import { t } from '@/shared/lib/i18n';
 import { Button } from '@/shared/ui/button';
 
 /** Shares a link to the selected aircraft: with the phone's share menu, or else by copying it. */
@@ -14,7 +15,7 @@ export default function ShareButton({ name }: { name: string }) {
     // On a computer copying is quicker than its share menu
     if (matchMedia('(pointer: coarse)').matches && 'share' in navigator) {
       // Rejects when the visitor closes the menu
-      await navigator.share({ title: `${name} on Air Trail`, text: `Follow ${name} live on Air Trail`, url }).catch(() => {});
+      await navigator.share({ title: t('{name} on Air Trail', { name }), text: t('Follow {name} live on Air Trail', { name }), url }).catch(() => {});
       return;
     }
 
@@ -26,7 +27,7 @@ export default function ShareButton({ name }: { name: string }) {
 
   return (
     <Button variant="outline" size="sm" className="cursor-pointer" onClick={share}>
-      {copied ? <Check /> : <Share2 />} <span role="status">{copied ? 'Link copied' : 'Share'}</span>
+      {copied ? <Check /> : <Share2 />} <span role="status">{copied ? t('Link copied') : t('Share')}</span>
     </Button>
   );
 }

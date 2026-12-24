@@ -1,11 +1,12 @@
 import type { Cat021 } from '@/features/traffic/model/cat021';
+import { t } from '@/shared/lib/i18n';
 
 /** Which aircraft this is, as opposed to where it flies. */
 export default function AircraftDetails({ plane }: { plane: Cat021 }) {
   const rows: [string, string | undefined][] = [
-    ['Registration', plane.registration],
-    ['Type', plane.aircraftType],
-    ['ICAO address', plane.icaoAddress.toUpperCase()],
+    [t('Registration'), plane.registration],
+    [t('Type'), plane.aircraftType],
+    [t('ICAO address'), plane.icaoAddress.toUpperCase()],
   ];
 
   return (
@@ -18,7 +19,7 @@ export default function AircraftDetails({ plane }: { plane: Cat021 }) {
           </div>
         ))}
       </dl>
-      <p className="text-xs text-muted-foreground">Photos from JetPhotos, by the photographers named on each.</p>
+      <p className="text-xs text-muted-foreground">{t('Photos from JetPhotos, by the photographers named on each.')}</p>
     </div>
   );
 }

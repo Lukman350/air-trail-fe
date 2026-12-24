@@ -1,4 +1,5 @@
 import type { Cat021 } from '@/features/traffic/model/cat021';
+import { t } from '@/shared/lib/i18n';
 import { Skeleton } from '@/shared/ui/skeleton';
 import useFlightRoute from '../hooks/useFlightRoute';
 
@@ -14,7 +15,7 @@ export default function FlightPlan({ plane, loading }: { plane: Cat021; loading:
       </div>
     );
 
-  if (!plan || !(planSummary || plan.route.trim())) return <p className="text-sm text-muted-foreground">No flight plan filed for {plane.callsign?.trim() || 'this flight'}.</p>;
+  if (!plan || !(planSummary || plan.route.trim())) return <p className="text-sm text-muted-foreground">{t('No flight plan filed for {callsign}.', { callsign: plane.callsign?.trim() || t('this flight') })}</p>;
 
   return (
     <div className="grid gap-2 text-sm">

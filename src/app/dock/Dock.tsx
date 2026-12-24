@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Bell, Filter, History, Info, Layers, Navigation, type LucideIcon } from 'lucide-react';
+import { t } from '@/shared/lib/i18n';
 import { useDock, type DockId } from '@/shared/lib/dock';
 import useMediaQuery, { DESKTOP } from '@/shared/lib/useMediaQuery';
 import { Popover, PopoverAnchor, PopoverContent } from '@/shared/ui/popover';
@@ -15,16 +16,16 @@ import About from '../About';
 import DockPanel from './DockPanel';
 
 const PANELS: Record<DockId, { title: string; icon: LucideIcon; Content: () => React.JSX.Element }> = {
-  filter: { title: 'Filter', icon: Filter, Content: FilterPanel },
-  layer: { title: 'Layers', icon: Layers, Content: LayerControls },
-  playback: { title: 'Playback', icon: History, Content: PlaybackPanel },
-  alerts: { title: 'Alerts', icon: Bell, Content: AlertsPanel },
+  filter: { title: t('Filter'), icon: Filter, Content: FilterPanel },
+  layer: { title: t('Layers'), icon: Layers, Content: LayerControls },
+  playback: { title: t('Playback'), icon: History, Content: PlaybackPanel },
+  alerts: { title: t('Alerts'), icon: Bell, Content: AlertsPanel },
   // Opened by the button on the map
-  nearby: { title: 'Aircraft near me', icon: Navigation, Content: NearbyPanel },
-  about: { title: 'About Air Trail', icon: Info, Content: About },
+  nearby: { title: t('Aircraft near me'), icon: Navigation, Content: NearbyPanel },
+  about: { title: t('About Air Trail'), icon: Info, Content: About },
 };
 
-const STATUS = { connecting: 'Connecting', live: 'Live', delayed: 'Delayed', lost: 'Offline' };
+const STATUS = { connecting: t('Connecting'), live: t('Live'), delayed: t('Delayed'), lost: t('Offline') };
 
 const BUTTONS: DockId[] = ['filter', 'layer', 'playback', 'alerts'];
 

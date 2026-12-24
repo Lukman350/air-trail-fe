@@ -1,6 +1,7 @@
 import { selectPlane } from '@/features/flight';
 import { useCat021 } from '@/features/traffic';
 import { nameOf } from '@/features/traffic/model/proximity';
+import { t } from '@/shared/lib/i18n';
 import { findHappenings } from '../model/happening';
 
 const MAX_RANGE = 500_000;
@@ -12,7 +13,7 @@ export default function HappeningNow() {
 
   return (
     <section className="grid gap-1">
-      <h3 className="text-xs text-muted-foreground">Happening now</h3>
+      <h3 className="text-xs text-muted-foreground">{t('Happening now')}</h3>
       {happenings.length ? (
         <ul className="max-h-48 overflow-y-auto rounded border text-sm [scrollbar-width:thin]">
           {happenings.map(({ plane, other, text, isEmergency }) => (
@@ -25,9 +26,9 @@ export default function HappeningNow() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">No holdings, go-arounds, close aircraft or emergencies</p>
+        <p className="text-sm text-muted-foreground">{t('No holdings, go-arounds, close aircraft or emergencies')}</p>
       )}
-      {happenings.some(({ other }) => other) && <p className="text-[11px] text-muted-foreground">Distances are estimates from the received positions, which can be off</p>}
+      {happenings.some(({ other }) => other) && <p className="text-[11px] text-muted-foreground">{t('Distances are estimates from the received positions, which can be off')}</p>}
     </section>
   );
 }

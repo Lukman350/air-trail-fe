@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
+import { t } from '@/shared/lib/i18n';
 import useAlerts from '../store';
 import { getPermission } from '../notify';
 import HappeningNow from './HappeningNow';
@@ -23,11 +24,11 @@ export default function AlertsPanel() {
           watch(name).finally(() => setPermission(getPermission()));
         }}
       >
-        <Label htmlFor="alert-name">Alert me about a callsign or registration</Label>
+        <Label htmlFor="alert-name">{t('Alert me about a callsign or registration')}</Label>
         <div className="flex gap-2">
-          <input id="alert-name" className="h-9 w-full rounded border bg-background px-2 text-sm" placeholder="GIA408 or PK-GPG" value={name} onChange={(event) => setName(event.target.value)} />
+          <input id="alert-name" className="h-9 w-full rounded border bg-background px-2 text-sm" placeholder={t('GIA408 or PK-GPG')} value={name} onChange={(event) => setName(event.target.value)} />
           <Button type="submit" size="sm" variant="outline" disabled={!name.trim()}>
-            Add
+            {t('Add')}
           </Button>
         </div>
       </form>
@@ -37,7 +38,7 @@ export default function AlertsPanel() {
           {watched.map((watchedName) => (
             <li key={watchedName} className="flex items-center justify-between pl-2">
               <span className="font-mono">{watchedName}</span>
-              <button type="button" aria-label={`Remove ${watchedName}`} className="cursor-pointer p-2 text-muted-foreground hover:text-foreground" onClick={() => unwatch(watchedName)}>
+              <button type="button" aria-label={t('Remove {name}', { name: watchedName })} className="cursor-pointer p-2 text-muted-foreground hover:text-foreground" onClick={() => unwatch(watchedName)}>
                 <X className="size-4" />
               </button>
             </li>
@@ -46,8 +47,10 @@ export default function AlertsPanel() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        You get an alert when one appears on the map, comes down below 10,000 ft, holds, goes around, gets close to another aircraft, or squawks an emergency, while Air Trail is open in a tab.
-        {(permission === 'denied' || permission === 'unsupported') && ' This browser does not allow notifications here, so alerts only show on the map.'}
+        {t(
+          'You get an alert when one appears on the map, comes down below 10,000 ft, holds, goes around, gets close to another aircraft, or squawks an emergency, while Air Trail is open in a tab.'
+        )}
+        {(permission === 'denied' || permission === 'unsupported') && ` ${t('This browser does not allow notifications here, so alerts only show on the map.')}`}
       </p>
     </div>
   );

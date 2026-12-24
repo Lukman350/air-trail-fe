@@ -1,4 +1,5 @@
 import type { Cat021, Near } from './cat021';
+import { formatNumber, t } from '@/shared/lib/i18n';
 
 /** Two aircraft that are close together, or will be within two minutes. */
 export interface Pair {
@@ -26,7 +27,9 @@ export function findPairs(planes: Cat021[]): Pair[] {
 
 /** How close a pair is, or will be. */
 export function describeNear({ distance, height, closest, seconds }: Near) {
-  if (!seconds) return `${distance.toFixed(1)} NM, ${Math.round(height / 100) * 100} ft apart`;
+  if (!seconds) return t('{distance} NM, {height} ft apart', { distance: formatNumber(distance, 1), height: Math.round(height / 100) * 100 });
 
-  return `${closest.toFixed(1)} NM apart in ${seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`}`;
+  const ahead = formatNumber(closest, 1);
+
+  return seconds < 60 ? t('{distance} NM apart in {seconds} s', { distance: ahead, seconds }) : t('{distance} NM apart in {minutes} min', { distance: ahead, minutes: Math.round(seconds / 60) });
 }

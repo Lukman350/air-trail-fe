@@ -4,6 +4,7 @@ import { useCat021 } from '@/features/traffic';
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import { selectPlane } from '@/features/flight';
 import { findFlight, searchPlanes } from '@/features/filter/model/planeFilter';
+import { t } from '@/shared/lib/i18n';
 
 const MAX_RESULTS = 8;
 const MAX_RANGE = 500_000;
@@ -45,8 +46,8 @@ export default function Search() {
         <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
         <input
           type="search"
-          aria-label="Search aircraft"
-          placeholder="Callsign, registration or type"
+          aria-label={t('Search aircraft')}
+          placeholder={t('Callsign, registration or type')}
           className="h-10 w-full bg-transparent text-sm outline-none"
           value={query}
           onChange={(event) => changeQuery(event.target.value)}
@@ -58,11 +59,11 @@ export default function Search() {
             <li key={plane.icaoAddress}>
               <button type="button" className="flex w-full cursor-pointer justify-between px-3 py-1.5 hover:bg-accent focus-visible:bg-accent" onClick={() => select(plane)}>
                 <span className="font-mono font-medium">{plane.callsign?.trim() || 'N/A'}</span>
-                <span className="text-muted-foreground">{plane.vehicle ? 'Vehicle' : [plane.registration, plane.aircraftType].filter(Boolean).join(' · ')}</span>
+                <span className="text-muted-foreground">{plane.vehicle ? t('Vehicle') : [plane.registration, plane.aircraftType].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
           ))}
-          {!results.length && <li className="px-3 py-1.5 text-muted-foreground">No live aircraft found</li>}
+          {!results.length && <li className="px-3 py-1.5 text-muted-foreground">{t('No live aircraft found')}</li>}
         </ul>
       )}
     </div>

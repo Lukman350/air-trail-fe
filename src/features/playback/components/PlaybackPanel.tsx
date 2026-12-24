@@ -1,6 +1,7 @@
 import usePlayback from '../store';
 import { formatFlight } from '../model/playback';
 import { Search } from 'lucide-react';
+import { t } from '@/shared/lib/i18n';
 import { useDock } from '@/shared/lib/dock';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
@@ -25,15 +26,15 @@ export default function PlaybackPanel() {
           search();
         }}
       >
-        <Label htmlFor="playback-flight">Flight number</Label>
+        <Label htmlFor="playback-flight">{t('Flight number')}</Label>
         <div className="flex gap-2">
-          <input id="playback-flight" className={fieldClass} placeholder="GIA408, or empty for all aircraft" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <Button type="submit" size="sm" variant="outline" aria-label="Search flights" disabled={searching}>
+          <input id="playback-flight" className={fieldClass} placeholder={t('GIA408, or empty for all aircraft')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Button type="submit" size="sm" variant="outline" aria-label={t('Search flights')} disabled={searching}>
             <Search className="size-4" />
           </Button>
         </div>
-        {flights === null && <p className="text-sm text-red-600">Search failed</p>}
-        {flights?.length === 0 && <p className="text-sm text-muted-foreground">No flights in the last 7 days. Use the ICAO callsign, such as GIA408.</p>}
+        {flights === null && <p className="text-sm text-red-600">{t('Search failed')}</p>}
+        {flights?.length === 0 && <p className="text-sm text-muted-foreground">{t('No flights in the last 7 days. Use the ICAO callsign, such as GIA408.')}</p>}
         {!!flights?.length && (
           <ul className="max-h-36 overflow-y-auto rounded border text-sm [scrollbar-width:thin]">
             {flights.map((flight) => {
@@ -53,7 +54,7 @@ export default function PlaybackPanel() {
       {/* One above the other: two date-times with seconds do not fit side by side */}
       <div className="grid gap-2">
         <div className="grid gap-1">
-          <Label htmlFor="playback-from">From</Label>
+          <Label htmlFor="playback-from">{t('From')}</Label>
           <input
             id="playback-from"
             type="datetime-local"
@@ -65,7 +66,7 @@ export default function PlaybackPanel() {
           />
         </div>
         <div className="grid gap-1">
-          <Label htmlFor="playback-to">To</Label>
+          <Label htmlFor="playback-to">{t('To')}</Label>
           <input
             id="playback-to"
             type="datetime-local"
@@ -87,7 +88,7 @@ export default function PlaybackPanel() {
           useDock.getState().close();
         }}
       >
-        Play
+        {t('Play')}
       </Button>
     </div>
   );

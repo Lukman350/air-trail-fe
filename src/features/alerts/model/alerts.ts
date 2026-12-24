@@ -2,6 +2,7 @@
 import type { Cat021 } from '@/features/traffic/model/cat021';
 import { getEmergency } from '@/features/traffic/model/emergency';
 import { nameOf } from '@/features/traffic/model/proximity';
+import { t } from '@/shared/lib/i18n';
 
 export type AlertKind = 'appeared' | 'descent' | 'emergency' | 'holding' | 'goAround' | 'near';
 
@@ -57,7 +58,13 @@ export function checkPlane(plane: Cat021 | undefined, before?: WatchState): { st
 
 /** The text of an alert, after the name of the aircraft. other is the aircraft it is close to. */
 export function describeAlert(kind: AlertKind, plane: Cat021, other?: Cat021) {
-  if (kind === 'emergency') return `squawks ${plane.mode3A}: ${getEmergency(plane)}`;
+  if (kind === 'emergency') return t('squawks {code}: {emergency}', { code: plane.mode3A ?? '', emergency: getEmergency(plane) ?? '' });
 
-  return { appeared: 'is on the map', descent: 'has come down below 10,000 ft', holding: 'is holding', goAround: 'is going around', near: `is getting close to ${other ? nameOf(other) : 'another aircraft'}` }[kind];
+  return {
+    appeared: t('is on the map'),
+    descent: t('has come down below 10,000 ft'),
+    holding: t('is holding'),
+    goAround: t('is going around'),
+    near: t('is getting close to {other}', { other: other ? nameOf(other) : t('another aircraft') }),
+  }[kind];
 }

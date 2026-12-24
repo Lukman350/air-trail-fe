@@ -1,3 +1,5 @@
+import { CLOCK, formatTime } from '@/shared/lib/i18n';
+
 /** [unixMs, longitude, latitude, flightLevel, speed, heading], as /playback sends them */
 export type PlaybackPoint = [number, number, number, number, number, number];
 
@@ -68,4 +70,4 @@ export interface FlightSummary {
 
 /** When a flight was, in local time */
 export const formatFlight = ({ from, to }: FlightSummary) =>
-  `${new Date(from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} – ${new Date(to).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  `${formatTime(from, { weekday: 'short', day: 'numeric', month: 'short', ...CLOCK })} – ${formatTime(to, CLOCK)}`;

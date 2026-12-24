@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDock } from '@/shared/lib/dock';
 import { fetchAircraftFlights } from '../api';
 import { formatFlight, type FlightSummary } from '../model/playback';
+import { t } from '@/shared/lib/i18n';
 import usePlayback from '../store';
 
 /** The stored flights of an aircraft; a click puts one in the Playback panel. Give it the address as key. */
@@ -29,10 +30,10 @@ export default function FlightHistory({ icaoAddress, onChoose }: { icaoAddress: 
 
   return (
     <section className="mt-4 grid gap-1">
-      <h3 className="text-xs text-muted-foreground">Flights of the last 90 days</h3>
-      {flights === undefined && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {flights === null && <p className="text-sm text-red-600">Could not load the flights</p>}
-      {flights?.length === 0 && <p className="text-sm text-muted-foreground">None stored</p>}
+      <h3 className="text-xs text-muted-foreground">{t('Flights of the last 90 days')}</h3>
+      {flights === undefined && <p className="text-sm text-muted-foreground">{t('Loading…')}</p>}
+      {flights === null && <p className="text-sm text-red-600">{t('Could not load the flights')}</p>}
+      {flights?.length === 0 && <p className="text-sm text-muted-foreground">{t('None stored')}</p>}
       {!!flights?.length && (
         <ul className="max-h-64 overflow-y-auto rounded border text-sm [scrollbar-width:thin]">
           {flights.map((flight) => (
