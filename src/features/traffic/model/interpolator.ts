@@ -36,12 +36,18 @@ interface AircraftState {
   receivedAt: number;
   /** Distance between the drawn and the predicted position when the report came in. Fades to zero. */
   offset: Position;
-  /** Length of the offset in metres. */
-  offsetDistance: number;
+  /** How fast the aircraft was still being moved by the previous correction, per ms. This one goes on from there. */
+  drift: Position;
+  /** How long the correction takes, in ms. */
+  fadeDuration: number;
 }
 
 interface InterpolatorConfig {
-  /** How long a correction towards a new report takes. A newer report restarts it. */
+  /**
+   * How long a correction towards a new report takes; a newer report starts another. ADS-B positions are
+   * up to 100 m too far ahead or behind, and radar positions weave. Corrected faster, aircraft visibly
+   * speed up and slow down, or slide sideways.
+   */
   correctionDuration?: number;
   /** Report an aircraft as gone after this long without updates. */
   timeoutDuration?: number;
@@ -66,9 +72,9 @@ const getMaxPositionAge = ({ flightLevel, onGround }: Cat021) => (!onGround && (
 export const GROUND_DELAY = 8000;
 // Knots. Faster than this it is on a runway, where prediction works and a delay would be far behind.
 const MAX_DELAYED_SPEED = 30;
-// The delay grows by half a second a second during landing, so the aircraft brakes instead of jumping
-// back. During takeoff it shrinks.
-const DELAY_RATE = 0.5;
+// The delay grows by 0.3 seconds a second during landing, so the aircraft brakes instead of jumping
+// back. During takeoff it shrinks. Any faster, and a landing aircraft seems to stop on the runway.
+const DELAY_RATE = 0.3;
 // Ground positions are averaged over this time before and after, which rounds corners and braking
 const SMOOTHING = 2000;
 // Metres in twice that time. Below it, the heading stays as it is.
@@ -87,13 +93,26 @@ const TURN_DURATION = 12;
 const MAX_AIR_TURN_RATE = 4;
 // A wrong heading is more visible than a wrong position, so it is corrected faster
 const HEADING_CORRECTION = 3000;
-// Radar positions weave hundreds of metres around a straight flight. Corrected faster, the aircraft
-// visibly slides sideways.
-const RADAR_CORRECTION = 15000;
-// Metres a second. Another source can place an aircraft kilometres away; it then drifts there no faster than this.
+// Metres a second. Another source can place an aircraft kilometres away; it then drifts there no faster
+// than about this.
 const MAX_SLIDE = 40;
 
 const NO_OFFSET: Position = { latitude: 0, longitude: 0, flightLevel: 0, heading: 0 };
+
+/** Brings an offset to zero. It starts at the speed of drift and ends at a standstill, so nothing jerks. */
+function fade(offset: number, drift: number, elapsed: number, duration: number) {
+  const t = Math.min(elapsed / duration, 1);
+
+  return offset * (1 - t * t * (3 - 2 * t)) + drift * duration * t * (1 - t) ** 2;
+}
+
+/** What is left of a state's offset. */
+const offsetAt = ({ receivedAt, offset, drift, fadeDuration }: AircraftState, now: number): Position => ({
+  latitude: fade(offset.latitude, drift.latitude, now - receivedAt, fadeDuration),
+  longitude: fade(offset.longitude, drift.longitude, now - receivedAt, fadeDuration),
+  flightLevel: fade(offset.flightLevel, drift.flightLevel, now - receivedAt, fadeDuration),
+  heading: fade(offset.heading, drift.heading, now - receivedAt, HEADING_CORRECTION),
+});
 
 /** Shortest way round from one heading to another, between -180 and 180. */
 const turnTo = (from: number, to: number) => ((((to - from + 180) % 360) + 360) % 360) - 180;
@@ -152,7 +171,7 @@ export class Cat021Interpolator {
   private timeoutCallback: ((icaoAddress: string) => void) | null = null;
 
   private config: Required<InterpolatorConfig> = {
-    correctionDuration: 8000,
+    correctionDuration: 15000,
     timeoutDuration: 30000,
     maxPositionJump: 0.1,
     animateGround: true,
@@ -171,7 +190,8 @@ export class Cat021Interpolator {
       ...getTurn(report, time, previous),
       receivedAt: now,
       offset: NO_OFFSET,
-      offsetDistance: 0,
+      drift: NO_OFFSET,
+      fadeDuration: this.config.correctionDuration,
       trail: extendTrail(previous?.trail ?? [], report, time),
       // Fast on the ground radar: braking is a landing, anything else a takeoff
       isDelayed:
@@ -183,19 +203,25 @@ export class Cat021Interpolator {
     };
 
     if (previous) {
-      const drawn = this.positionAt(previous, now);
-      const predicted = this.positionAt(next, now);
-      const latitude = drawn.latitude - predicted.latitude;
-      const longitude = drawn.longitude - predicted.longitude;
+      const offset = this.gapBetween(previous, next, now);
 
-      if (Math.abs(latitude) <= this.config.maxPositionJump && Math.abs(longitude) <= this.config.maxPositionJump) {
-        next.offset = {
-          latitude,
-          longitude,
-          flightLevel: drawn.flightLevel - predicted.flightLevel,
-          heading: turnTo(predicted.heading, previous.groundHeading ?? drawn.heading),
+      if (Math.abs(offset.latitude) <= this.config.maxPositionJump && Math.abs(offset.longitude) <= this.config.maxPositionJump) {
+        const reports = [previous.report, report];
+        // There the delay sets in and speeds change a lot, so the aircraft keeps its whole speed, not only
+        // that of the correction. In the air that would carry it wide in every turn.
+        const isOnRunway = reports.some(({ asterixType }) => asterixType === 'Cat062') && reports.some(({ speed }) => speed > MAX_DELAYED_SPEED);
+        const [before, after] = [now, now + 1].map((time) => (isOnRunway ? this.gapBetween(previous, next, time) : offsetAt(previous, time)));
+        const metres = distance(report.latitude, report.longitude, report.latitude + offset.latitude, report.longitude + offset.longitude);
+
+        next.offset = offset;
+        next.drift = {
+          latitude: after.latitude - before.latitude,
+          longitude: after.longitude - before.longitude,
+          flightLevel: after.flightLevel - before.flightLevel,
+          heading: turnTo(before.heading, after.heading),
         };
-        next.offsetDistance = distance(predicted.latitude, predicted.longitude, drawn.latitude, drawn.longitude);
+        // Halfway, a fade is 1.5 times as fast as on average
+        next.fadeDuration = Math.max(next.fadeDuration, (1500 * metres) / MAX_SLIDE);
       }
     }
 
@@ -338,8 +364,21 @@ export class Cat021Interpolator {
     return bearing(...from, ...to);
   }
 
+  /** From where next puts the aircraft to where previous does. */
+  private gapBetween(previous: AircraftState, next: AircraftState, time: number): Position {
+    const from = this.positionAt(next, time);
+    const to = this.positionAt(previous, time);
+
+    return {
+      latitude: to.latitude - from.latitude,
+      longitude: to.longitude - from.longitude,
+      flightLevel: to.flightLevel - from.flightLevel,
+      heading: turnTo(from.heading, previous.groundHeading ?? to.heading),
+    };
+  }
+
   private positionAt(state: AircraftState, now: number): Position {
-    const { report, receivedAt, offset, offsetDistance } = state;
+    const { report } = state;
 
     if (report.onGround && !this.config.animateGround) {
       const { latitude, longitude } = state.trail[state.trail.length - 1];
@@ -358,20 +397,15 @@ export class Cat021Interpolator {
       longitude = points.reduce((sum, point) => sum + point[1], longitude) / 5;
     }
 
-    // Smoothstep from 1 to 0, so a correction starts and ends without a change in speed
-    const duration = report.asterixType === 'Cat048' ? RADAR_CORRECTION : this.config.correctionDuration;
-    const t = Math.min((now - receivedAt) / duration, 1);
-    const slid = (MAX_SLIDE * (now - receivedAt)) / 1000;
-    const remaining = Math.max(1 - t * t * (3 - 2 * t), offsetDistance ? 1 - slid / offsetDistance : 0);
+    const offset = offsetAt(state, now);
     const seconds = (now - state.trail[state.trail.length - 1].time) / 1000;
     const heading = (report.heading ?? 0) + state.turnRate * Math.max(0, Math.min(seconds, TURN_DURATION));
-    const headingRemaining = Math.max(0, 1 - (now - receivedAt) / HEADING_CORRECTION);
 
     return {
-      latitude: latitude + offset.latitude * remaining,
-      longitude: longitude + offset.longitude * remaining,
-      flightLevel: (report.flightLevel ?? 0) + offset.flightLevel * remaining,
-      heading: (heading + offset.heading * headingRemaining + 720) % 360,
+      latitude: latitude + offset.latitude,
+      longitude: longitude + offset.longitude,
+      flightLevel: (report.flightLevel ?? 0) + offset.flightLevel,
+      heading: (heading + offset.heading + 720) % 360,
     };
   }
 }
