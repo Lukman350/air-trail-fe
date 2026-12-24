@@ -17,7 +17,7 @@ bun run lint
 bun run build    # tsc -b && vite build
 ```
 
-- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
+- Tests: `bun test` (the interpolator, altitude colours, icon mapping, flight phase, progress and times, search and filter, alerts, playback links, maneuvers, in `tests/`). Tested code must not import the map, which needs a browser; that is why pure logic lives in each feature's `model/`, and tests import those files directly.
 - Type-check without building: `bunx tsc -p tsconfig.app.json --noEmit` (passes). Use `bunx`, not `npx`, which resolves the wrong `tsc` here.
 - Lint has no errors and no warnings.
 - `vite.config.ts` puts Cesium and the other libraries in chunks of their own, so browsers keep them cached when only the app changes, and copies Cesium's workers and textures to `/cesium/`.
@@ -30,9 +30,9 @@ Code is grouped by feature. `@/` maps to `src/`.
 | Path | Role |
 |---|---|
 | `src/app/` | `App.tsx` lays out the UI and connects the stream; `MapView.tsx` (clicks and hover); `sync.ts` (keeps the selected plane's data fresh); `dock/` (the bottom dock: live count, Filter, Layers, Playback, Alerts and About, opening a popover on desktop and a bottom sheet on phones); `About.tsx` |
-| `src/features/traffic/` | Live aircraft: `socket.ts` (WebSocket), `store.ts` (`useCat021`), `map/aircraftLayer.ts`, `EmergencyAlert`; `model/` has `Cat021`, the interpolator, icons, rotors and emergency squawks |
+| `src/features/traffic/` | Live aircraft: `socket.ts` (WebSocket), `store.ts` (`useCat021`), `map/aircraftLayer.ts`, `EmergencyAlert`; `model/` has `Cat021`, the interpolator, icons, rotors, airliner lengths, emergency squawks and maneuvers |
 | `src/features/flight/` | The selected aircraft: `store/` (selection, sheet, path, waypoints), `selectPlane`, `api.ts`, `hooks/` (photos, flight plan, route), `PlaneSheet` and its parts, `map/` (path and route lines); `model/` has phase, progress, times, route and the AFTN types |
-| `src/features/airport/` | Airports: `store/` (airports, usual routes), `api.ts`, `map/airportLayer.ts`, the balloon (`AirportCard`, `AirportBoard`, `AirportWeather`); `model/` has the board rules and METAR words |
+| `src/features/airport/` | Airports: `store/` (airports, usual routes), `api.ts`, `map/airportLayer.ts`, the balloon (`AirportCard`, `AirportBoard`, `AirportStatistics`, `AirportWeather`); `model/` has the board rules and METAR words |
 | `src/features/playback/` | `store.ts` (state and actions), `loader.ts` (chunks), `clock.ts` (frames), `api.ts`, `PlaybackPanel` (choose what to play), `PlaybackBar` (replaces the dock while playing) |
 | `src/features/alerts/` | Alerts about watched aircraft: `store.ts` (the list, `checkAlerts`), `notify.ts` (system notifications), panel, banner and `WatchButton`; `model/alerts.ts` decides what is news |
 | `src/features/search/`, `filter/`, `layers/` | `Search`; `FilterPanel`, `useFilter` and `model/planeFilter.ts` (search and filter rules); `LayerControls` (layers and the base map) |
@@ -69,6 +69,14 @@ Features may use each other's index; traffic and flight import each other. Keep 
 ## Airport board
 
 Clicking an airport shows `AirportBoard` in its balloon: the aircraft on the map flying there and from there. Upstream sends no flight plan airports (`fpDep` and `fpDest` are always empty), and AFTN has only a third of the callsigns, one request each, so the board uses the callsigns' usual routes (`GET /routes`, cached in `useRoutes`) and `findLeg` (`airport/model/airportTraffic.ts`). Flying aircraft come first: arrivals by expected landing, departures by distance. Above the board, `AirportWeather` shows the airport's METAR from `GET /metar` (`airport/model/metar.ts` puts it in words).
+
+The board's Statistics tab (`AirportStatistics`) shows `GET /airport_stats`: landings and take-offs per hour, runways, taxi times and go-arounds of the last 24 hours. Hours in which the backend did not run show as empty.
+
+## Maneuvers and 3D aircraft
+
+The backend marks aircraft that fly laps or broke off an approach (`maneuver`). `getManeuver` puts it in words, behind the callsign on the map and in place of the phase in `PlaneSheet`. Playback has no marks.
+
+Within 10 km of the camera, `aircraftLayer.arrange` draws airliners as 3D models (`map/aircraftModels.ts`) instead of icons, at their real size but at least 34 pixels. Only types in `model/airliners.ts` get one: two engines under the wing. Turboprops, four-engine aircraft and helicopters keep their icon. `scripts/makeAirplane.ts` makes the model (`bun scripts/makeAirplane.ts`), with the light baked into its colours, because Cesium's sun would leave it black at night. `billboard.show` is false under a model, so use `visible` to know whether an aircraft is shown.
 
 ## Playback
 

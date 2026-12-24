@@ -32,6 +32,9 @@ const useMap = create<MapStore>((set, get) => ({
       useBrowserRecommendedResolution: false,
     });
 
+    // Not into the 3D aircraft; the largest is 74 m long
+    map.scene.screenSpaceCameraController.minimumZoomDistance = 100;
+
     // A touchpad pinch arrives as ctrl + wheel with small steps, which Cesium ignores. Pass it on as a normal wheel event.
     mapElement.addEventListener(
       'wheel',

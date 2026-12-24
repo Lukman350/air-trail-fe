@@ -29,6 +29,8 @@ export interface Cat021 {
   onGround?: boolean;
   /** An airport vehicle, not an aircraft. */
   vehicle?: boolean;
+  /** Flying laps, or just broke off its approach. */
+  maneuver?: 'holding' | 'goAround';
   updateTimestampMs?: number;
   /** Age of the position when the server sent it. */
   positionAgeMs?: number;
