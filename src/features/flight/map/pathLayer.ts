@@ -68,7 +68,9 @@ const pathLayer = {
 
     if (!end || !position) return;
 
-    const color = plane && getLostTime(plane) ? GAP_COLOR : altitudeColor(altitude);
+    // Also just after it came back: drawn late, it has not reached the first point after the gap yet
+    const inGap = plane && (getLostTime(plane) || isGap(points[drawn - 1], [0, 0, altitude, plane.positionTimeMs]));
+    const color = inGap ? GAP_COLOR : altitudeColor(altitude);
 
     if (color !== tailColor) {
       tail.width = color === GAP_COLOR ? GAP_WIDTH : WIDTH;

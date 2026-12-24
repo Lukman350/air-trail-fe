@@ -274,7 +274,7 @@ test('a radar track slides slowly to a corrected position', () => {
 
 test('another source kilometres away does not pull the aircraft aside at once', () => {
   const { interpolator, at } = setup();
-  // 0.02 degrees is 2,224 m, with a new report every 5 s
+  // 0.017 degrees is 1,890 m, with a new report every 5 s
   const still = (latitude: number, positionTimeMs: number) => ({ ...report(100, positionTimeMs), latitude, speed: 0 }) as Cat021;
   at(T);
   interpolator.updateAircraft('a', still(0, T));
@@ -285,12 +285,35 @@ test('another source kilometres away does not pull the aircraft aside at once', 
     expect((latitude - last) * 111_195).toBeLessThan(81);
     last = latitude;
     // Nor does it stay beside its path for a minute
-    if (second === 45) expect((0.02 - latitude) * 111_195).toBeLessThan(200);
-    if (second % 5 === 0) interpolator.updateAircraft('a', still(0.02, T + second * 1000));
+    if (second === 45) expect((0.017 - latitude) * 111_195).toBeLessThan(200);
+    if (second % 5 === 0) interpolator.updateAircraft('a', still(0.017, T + second * 1000));
     // The path goes through here, not through the report
     if (second === 40) expect(interpolator.getPosition('a')!.latitude).toBeCloseTo(latitude, 6);
   }
-  expect(last).toBeCloseTo(0.02, 4);
+  expect(last).toBeCloseTo(0.017, 4);
+});
+
+test('an aircraft that turned while no sensor saw it is at its real position at once, and flies on', () => {
+  const { interpolator, at } = setup();
+  const radar = (latitude: number, longitude: number, positionTimeMs: number) => ({ ...report(longitude, positionTimeMs), latitude, asterixType: 'Cat048' }) as Cat021;
+  at(T);
+  interpolator.updateAircraft('a', radar(0, 100, T));
+  // Seen again after 5 minutes, 0.06 degrees (6.7 km) beside where it was drawn
+  const back = T + 300_000;
+  setSystemTime(new Date(back));
+  interpolator.updateAircraft('a', radar(0, 100, T));
+  interpolator.updateAircraft('a', radar(0.06, 100.5, back));
+  let { latitude, longitude } = { ...at(back) } as Cat021;
+  expect(latitude).toBeCloseTo(0.06, 6);
+  // 8 seconds late
+  expect(longitude).toBeCloseTo(100.5 - 8 * 0.00167, 3);
+
+  for (let second = 1; second <= 10; second++) {
+    const next = { ...at(back + second * 1000) } as Cat021;
+    expect(next.latitude).toBeCloseTo(0.06, 6);
+    expect(next.longitude - longitude).toBeCloseTo(0.00167, 4);
+    ({ latitude, longitude } = next);
+  }
 });
 
 test('a standing aircraft takes the heading the backend remembers', () => {

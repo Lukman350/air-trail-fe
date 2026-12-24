@@ -51,7 +51,7 @@ interface InterpolatorConfig {
   correctionDuration?: number;
   /** Report an aircraft as gone after this long without updates. */
   timeoutDuration?: number;
-  /** Jump instead of gliding when a correction is larger than this, in degrees. */
+  /** Jump instead of gliding when a correction is larger than this, in metres. */
   maxPositionJump?: number;
   /** When false, things on the ground stand still and jump to each new position. */
   animateGround?: boolean;
@@ -230,7 +230,9 @@ export class Cat021Interpolator {
   private config: Required<InterpolatorConfig> = {
     correctionDuration: 15000,
     timeoutDuration: 30000,
-    maxPositionJump: 0.1,
+    // Mostly lost aircraft that turned while no sensor saw them. Gliding, CEB803 was drawn 6 km beside its path 90 s
+    // after it came back, and arrived there after 3 minutes (2026-12-24).
+    maxPositionJump: 2000,
     animateGround: true,
   };
 
@@ -263,14 +265,14 @@ export class Cat021Interpolator {
 
     if (previous) {
       const offset = this.gapBetween(previous, next, now);
+      const metres = distance(report.latitude, report.longitude, report.latitude + offset.latitude, report.longitude + offset.longitude);
 
-      if (Math.abs(offset.latitude) <= this.config.maxPositionJump && Math.abs(offset.longitude) <= this.config.maxPositionJump) {
+      if (metres <= this.config.maxPositionJump) {
         const reports = [previous.report, report];
         // There the delay sets in and speeds change a lot, so the aircraft keeps its whole speed, not only
         // that of the correction. In the air that would carry it wide in every turn.
         const isOnRunway = reports.some(({ asterixType }) => asterixType === 'Cat062') && reports.some(({ speed }) => speed > MAX_DELAYED_SPEED);
         const [before, after] = [now, now + 1].map((time) => (isOnRunway ? this.gapBetween(previous, next, time) : offsetAt(previous, time)));
-        const metres = distance(report.latitude, report.longitude, report.latitude + offset.latitude, report.longitude + offset.longitude);
 
         next.offset = offset;
         next.drift = {
@@ -392,7 +394,14 @@ export class Cat021Interpolator {
   private locate({ report, trail, turnRate }: AircraftState, time: number, maxPrediction: number): [number, number] {
     const next = trail.findIndex((point) => point.time > time);
 
-    if (next === 0) return [trail[0].latitude, trail[0].longitude];
+    if (next === 0) {
+      const { latitude, longitude, time: start } = trail[0];
+
+      if (report.onGround || !report.speed || report.heading == null) return [latitude, longitude];
+
+      // Drawn late, before its first known position. Waiting there, it would stand still in the air.
+      return destinationPoint(latitude, longitude, report.heading, (report.speed * KNOTS_TO_MPS * (time - start)) / 1000);
+    }
 
     if (next > 0) {
       const [from, to] = [trail[next - 1], trail[next]];
